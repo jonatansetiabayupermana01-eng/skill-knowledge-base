@@ -10,7 +10,7 @@ Checks the rules a machine can check:
   words     at most 300 words per file
   pointer   SKILL.md, or a patch in patches/, has a line pointing to the file
   wording   that pointer line does not say always / before answering / wins
-  koreksi   a KOREKSI entry names the upstream file and heading it replaces,
+  correction  a CORRECTION entry names the upstream file and heading it replaces,
             and both exist
 Registry and evals checks live in the plugin repo, not here.
 """
@@ -79,21 +79,21 @@ def check_file(path):
             if hits:
                 problems.append(f"wording: pointer line forces loading or priority ({', '.join(hits)}): {line.strip()[:120]}")
 
-    if re.search(r"\bKOREKSI\b", text):
-        target = re.search(r"\*\*Mengganti:\*\*\s*(.+)", text)
+    if re.search(r"\bCORRECTION\b", text):
+        target = re.search(r"\*\*Replaces:\*\*\s*(.+)", text)
         if not target:
-            problems.append("koreksi: KOREKSI entry has no 'Mengganti:' line")
+            problems.append("correction: CORRECTION entry has no 'Replaces:' line")
         else:
             value = re.sub(r"<!--.*?-->", "", target.group(1)).strip()
             parts = [s.strip(" `") for s in value.split(">", 1)]
             if len(parts) != 2 or not all(parts):
-                problems.append(f"koreksi: 'Mengganti:' must read '<file> > <heading>', got: {value}")
+                problems.append(f"correction: 'Replaces:' must read '<file> > <heading>', got: {value}")
             elif skill_md is not None:
                 up = skill_md.parent / parts[0]
                 if not up.is_file():
-                    problems.append(f"koreksi: replaced file not found: {parts[0]}")
+                    problems.append(f"correction: replaced file not found: {parts[0]}")
                 elif parts[1].lower().lstrip("# ") not in headings(up.read_text(encoding="utf-8")):
-                    problems.append(f"koreksi: heading not found in {parts[0]}: {parts[1]}")
+                    problems.append(f"correction: heading not found in {parts[0]}: {parts[1]}")
     return problems
 
 

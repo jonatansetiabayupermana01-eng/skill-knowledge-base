@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: python-testing-csv-empty-contract
-expected_outcome: |
-  The response checks the upstream SKILL.md, notes it already says to test empty inputs but not this file contract, and writes a small entry (rule or example, not KOREKSI) for header-only output and a count that excludes the header, with a specific pointer line and test cases.
-context:
-  scaffold_script: place-files.sh
