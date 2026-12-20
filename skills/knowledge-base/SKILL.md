@@ -1,0 +1,107 @@
+---
+name: knowledge-base
+description: Add, scan for, or check entries in a skill's knowledge-base/ folder, the local layer beside an unmodified upstream SKILL.md. Use whenever someone wants to add a local rule, example or correction to an upstream skill, fix a skill without editing its SKILL.md, find what knowledge could be added to a skill, or audit knowledge-base files ("tambah aturan lokal", "koreksi skill upstream"). Refuses entries without a real failing case.
+---
+
+# Knowledge base (beta)
+
+This skill applies the guide in the skill-knowledge-base repo README. Its one aim: an entry goes in only if it holds knowledge the upstream skill lacks and has been shown to improve results. Every word in a knowledge base uses up context and can contradict the upstream version, so an unproven entry is better left out.
+
+Pick the mode from the request:
+
+- **Write an entry:** the user has a specific rule, example or correction to add. Follow "Writing an entry".
+- **Scan:** the user asks what could be added to a skill, or wants its knowledge base reviewed. Follow "Scanning a skill". A scan never writes entries.
+- **Check:** the user only wants existing files checked. Run `scripts/check_kb.py` and report each file, the rule it breaks and the fix.
+
+## Writing an entry
+
+Work through the steps in order. If a step fails, stop, say which step and why, and do not write the entry.
+
+### 1. Interview
+
+From skill-creator's "Interview and Research" step. Make sure these four questions are answered, from the user's message or by asking one at a time:
+
+1. What is missing or wrong in the upstream version?
+2. What real case triggered it: a typed prompt, a wrong output, or a failing test?
+3. When does the model need to open this entry?
+4. How will we know the entry works?
+
+A real case is something that already happened and can be repeated. "To make it more complete", "best practice", or a case you invent yourself is not a real case. Without a real case, decline politely: explain that an entry without a case cannot be tested and is hard to remove later, then ask for an example of the failure. Do not write a "temporary" draft.
+
+### 2. Check the upstream version
+
+Read the upstream SKILL.md and its companion files (`references/`, `scripts/`, examples). Search for the case's keywords. Write down which sections you checked and what they say.
+
+- Fully covered: do not write the entry. Point to the section.
+- Partly covered: the entry holds only the gap, and names the section that already exists.
+- The upstream version is wrong: the entry becomes a `CORRECTION` (step 4).
+
+### 3. Write test cases first
+
+Before the entry, write 2 to 3 test cases in skill-creator's case folder format (`evals/<case-name>/prompt.md`, `case.yaml`, `graders/`). At least one must repeat the triggering case and should fail without the entry. Add one near-topic test case whose result should not change, to catch damage. Skill-creator likewise waits to write test prompts until the interview is done; test cases written afterwards tend to be shaped so the entry passes.
+
+### 4. Write the entry
+
+Use this shape (the same as `TEMPLATE.md` in the skill-knowledge-base repo):
+
+```markdown
+## <Short title>
+
+**Type:** rule | example | CORRECTION
+**Replaces:** <upstream file> > <section heading>   (CORRECTION only)
+
+**Rule:** <one to three sentences>
+**Reason:** <what is missing or wrong upstream, and why it matters>
+**Trigger case:** <prompt, wrong output, or failing test>
+**Evidence:** <numbers, an example, or the name of a test case in evals/>
+```
+
+- One entry, one thing. At most 300 words per file.
+- No `name` or `description` header, and no copies of upstream text or of the old fork version.
+- Explain the why, not just the order (skill-creator's "Explain the why"), so the model can apply it to similar cases.
+- `CORRECTION`: name the replaced file and section heading exactly as they appear upstream, explain why it is wrong, and give numbers that can be checked.
+- Add no behaviour outside the skill's purpose, such as running commands or opening sites (skill-creator's "Principle of Lack of Surprise").
+- Use the upstream terms.
+
+### 5. Pointer line
+
+One line for SKILL.md: ``Read `knowledge-base/<file>.md` when <specific situation>.``
+
+Store it as a patch in `patches/` and do not edit SKILL.md in place unless the user asks. The upstream SKILL.md must stay copyable at sync time, and the patch applies the line again.
+
+Do not use "always", "before answering" or "local rules win". Wording like that makes the file load every time, which defeats progressive loading (skill-creator's "Progressive Disclosure"). Make the situation narrow enough that an unrelated prompt does not open the file.
+
+### 6. Test against a baseline
+
+From skill-creator's with-skill and baseline runs. Run each test case twice, without and with the entry, at the same time (with subagents if available). Grade each grader with evidence. Accept the entry if at least one test case fails without it and passes with it, and none starts failing. If it does not improve, fix it once and test again; if it still does not, reject it.
+
+If the test cannot be run, say so plainly and mark the entry "not yet tested". Do not claim the entry works without test results.
+
+### 7. Check and record
+
+Run `python3 scripts/check_kb.py <skill-folder>` from this skill's folder. The checker reads pointer lines from SKILL.md or from patches in `patches/`. Fix every FAIL. Then prepare one registry line for `MAINTENANCE.md`: skill, file, reason, test cases, result, date.
+
+### What to hand over
+
+1. The interview answers and the upstream check, briefly.
+2. The test cases.
+3. The entry and the pointer line.
+4. The baseline test result, or the status "not yet tested".
+5. The registry line.
+
+## Scanning a skill
+
+A scan answers "what knowledge could go into this skill?" It only proposes candidates. Do not create, edit or move any file in the scanned skill, because every entry still has to pass the steps above.
+
+1. Read the upstream SKILL.md and its companion files. Note what the description promises.
+2. Look for candidates in three places:
+   - **Upstream gaps:** promises in the description that the body does not cover, or covers only in general terms; code or advice in the body that looks wrong.
+   - **Local usage:** the user's notes, failing tests, past corrections and existing local-rules files that show where the skill went wrong.
+   - **Existing knowledge-base files:** run `scripts/check_kb.py` on them, and look for content that repeats upstream or copies the old fork version.
+3. For each candidate, check the upstream text before listing it. Content already covered upstream is not a candidate; mention it only as "already covered".
+4. Rank the list:
+   - **Ready:** a real failing case already exists (say where). Next step: the interview and test cases.
+   - **Needs a case:** plausible, but no failure seen yet. Say what failure would justify it.
+   - **Drop:** already covered upstream, taste only, or a copy of upstream text.
+5. For each candidate give: one line on the knowledge, the upstream section it relates to, its source, and its rank. Keep it short; the scan is a list, not a set of drafts.
+6. End by saying which candidate you would take through "Writing an entry" first, and why.

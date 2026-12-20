@@ -1,25 +1,25 @@
-# Templat entri knowledge base
+# Knowledge base entry template
 
-Salin blok ini untuk setiap entri. Satu file maksimal 300 kata.
+Copy this block for each entry. At most 300 words per file.
 
 ```markdown
-## <Judul pendek>
+## <Short title>
 
-<!-- Label KOREKSI hanya untuk entri yang membantah versi asli -->
-**Jenis:** aturan | contoh | KOREKSI
-**Mengganti:** <file versi asli> > <judul bagian>   <!-- hanya untuk KOREKSI -->
+<!-- CORRECTION label only for an entry that contradicts the upstream version -->
+**Type:** rule | example | CORRECTION
+**Replaces:** <upstream file> > <section heading>   <!-- CORRECTION only -->
 
-**Aturan:** <satu sampai tiga kalimat>
+**Rule:** <one to three sentences>
 
-**Alasan:** <apa yang kurang atau salah di versi asli, dan kenapa itu penting>
+**Reason:** <what is missing or wrong in the upstream version, and why it matters>
 
-**Kasus pemicu:** <soal, keluaran yang salah, atau tes yang gagal>
+**Trigger case:** <prompt, wrong output, or failing test>
 
-**Bukti:** <angka, contoh, atau nama soal uji di evals/>
+**Evidence:** <numbers, an example, or the name of a test case in evals/>
 ```
 
-Baris penunjuk di SKILL.md:
+Pointer line in SKILL.md:
 
 ```markdown
-Baca `knowledge-base/<file>.md` saat <situasi spesifik>.
+Read `knowledge-base/<file>.md` when <specific situation>.
 ```
