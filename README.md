@@ -40,6 +40,16 @@ This repo holds the guide and tools, not a knowledge base itself. The `knowledge
 - `skills/knowledge-base/scripts/check_kb.py`: a checker for the rules a machine can check in knowledge-base files.
 - `tests/`: unit tests for the checker.
 
+## Install
+
+This repo is a Claude Code plugin with its own marketplace:
+
+```
+/plugin install skill-knowledge-base --marketplace jonatansetiabayupermana01-eng/skill-knowledge-base
+```
+
+The skill is then called `skill-knowledge-base:knowledge-base`. Claude Code puts the plugin name in front of every plugin skill, so it does not clash with other skills named `knowledge-base`, such as `desktop-commander:knowledge-base`. Install it as a plugin rather than copying the folder into `~/.claude/skills/`, where it would have no prefix. Its description also says it is not for building a general notes knowledge base, so Claude can tell the two apart.
+
 ## Terms
 
 - **Upstream version:** SKILL.md and its companion files, copied unchanged from the source commit pinned in `metadata/upstream-lock.json`.

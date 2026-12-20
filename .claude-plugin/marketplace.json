@@ -1,0 +1,14 @@
+{
+  "name": "skill-knowledge-base",
+  "description": "Marketplace for the skill-knowledge-base plugin.",
+  "owner": {
+    "name": "jonatansetiabayupermana01-eng"
+  },
+  "plugins": [
+    {
+      "name": "skill-knowledge-base",
+      "source": "./",
+      "description": "Local knowledge layer for upstream Claude skills: write, scan for and check entries in a skill's knowledge-base/ folder without editing its SKILL.md (beta)."
+    }
+  ]
+}

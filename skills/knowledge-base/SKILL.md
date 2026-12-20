@@ -1,6 +1,6 @@
 ---
 name: knowledge-base
-description: Add, scan for, or check entries in a skill's knowledge-base/ folder, the local layer beside an unmodified upstream SKILL.md. Use whenever someone wants to add a local rule, example or correction to an upstream skill, fix a skill without editing its SKILL.md, find what knowledge could be added to a skill, or audit knowledge-base files ("tambah aturan lokal", "koreksi skill upstream"). Refuses entries without a real failing case.
+description: Add, scan for, or check entries in the knowledge-base/ folder of another Claude skill, the local layer beside its unmodified upstream SKILL.md. Use whenever someone wants to add a local rule, example or correction to an upstream skill, fix a skill without editing its SKILL.md, find what knowledge could be added to a skill, or audit knowledge-base files ("tambah aturan lokal", "koreksi skill upstream"). Not for building a general notes or docs knowledge base. Refuses entries without a real failing case.
 ---
 
 # Knowledge base (beta)
