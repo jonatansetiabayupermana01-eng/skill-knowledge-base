@@ -36,7 +36,7 @@ This repo holds the guide and tools, not a knowledge base itself. The `knowledge
 
 - `README.md`: this guide.
 - `TEMPLATE.md`: the entry template.
-- `skills/knowledge-base/`: a skill that applies this guide. It writes one entry, scans a skill for knowledge candidates, or checks existing knowledge-base files. An earlier version of its entry mode was tested against a baseline on three cases in PR #1; those test cases were later removed from this repo.
+- `skills/knowledge-base/`: a skill that applies this guide. It writes one entry, scans a skill for knowledge candidates, extracts knowledge from material the user points to, or checks existing knowledge-base files. An earlier version of its entry mode was tested against a baseline on three cases in PR #1; those test cases were later removed from this repo.
 - `skills/knowledge-base/scripts/check_kb.py`: a checker for the rules a machine can check in knowledge-base files.
 - `tests/`: unit tests for the checker.
 
@@ -56,7 +56,7 @@ The skill is then called `skill-knowledge-base:knowledge-base`. Claude Code puts
 - **Entry:** one rule, example or correction in the knowledge base.
 - **Pointer line:** one line in SKILL.md that names a knowledge-base file and says when to open it.
 - **Test case:** a realistic prompt, the kind a real user would type, with pass criteria that can be checked.
-- **Candidate:** a possible entry found by a scan. It is not an entry until it passes the steps below.
+- **Candidate:** a possible entry found by a scan or an extract. It is not an entry until it passes the steps below.
 
 ## How to write an entry
 
@@ -106,19 +106,25 @@ Add the entry to the list in `MAINTENANCE.md`: skill, file, reason, test cases, 
 
 Why: during the monthly sync, this registry is used to check whether each entry is still needed.
 
-## Scanning a skill for knowledge candidates
+## Scan and extract
 
-A scan answers "what knowledge could go into this skill?" It reads one skill and lists candidates. It never writes entries.
+Two modes of the skill help find knowledge before any entry is written.
 
-The scan looks in three places:
+- **Scan** reads one skill and lists what could be added to its knowledge base: gaps in the upstream version, failures seen in local use, and problems in existing knowledge-base files.
+- **Extract** reads material the user points to, such as an old fork version of the skill, a local-rules file or the owner's notes, and pulls out the pieces that belong in the knowledge base, drafted in the entry template.
 
-- **Gaps in the upstream version:** things the skill's own description promises but its body does not cover, or covers only in general terms.
-- **Local usage:** the owner's notes, failing tests, past corrections and existing local-rules files that show where the skill went wrong.
-- **Existing knowledge-base files:** content that repeats the upstream version, old fork copies, and files that break the content rules.
+Rules for both:
 
-Each candidate states where it came from, which upstream section it relates to, and whether a real failing case already exists. Candidates are ranked: those with a real failing case first, then those that only need one, then those to drop (already covered, or taste only).
+1. **They write nothing in the skill.** No file in the skill folder or its `knowledge-base/` is created, changed or deleted. Results go in the reply, or in a file outside the skill if the user asks.
+2. **They read only what they were given:** the skill folder and the sources the user names. No fetching of web pages, other repos or other skills.
+3. **Upstream is checked first.** Content the upstream version already covers, in any wording, is dropped.
+4. **Evidence is never invented.** A candidate is Ready only if the failure already happened and is recorded: notes, a failing test, a past correction, or a worked case in a file the user pointed to. A failure the model reproduces by itself is listed as Needs a case, with the reproduction attached.
+5. **Every candidate is ranked:** Ready, Needs a case, or Drop.
+6. **Candidates are not entries.** Each one still goes through the interview, test cases and baseline test in "How to write an entry".
 
-Why: a scan makes it easy to see what might be worth adding, but a list of ideas is not evidence. Every candidate still goes through the interview and the real-case rule above before it becomes an entry.
+Extract also sorts each piece of the source as Duplicate, Conflict (a CORRECTION candidate), New, or Out of scope, and reports how many pieces fell into each group.
+
+Why: both modes make it easy to see what might be worth adding, but a list of ideas is not evidence. Keeping them read-only stops unproven content from reaching the knowledge base.
 
 ## Content rules
 

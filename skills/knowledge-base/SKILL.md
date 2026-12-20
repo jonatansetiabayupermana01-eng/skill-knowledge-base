@@ -1,6 +1,6 @@
 ---
 name: knowledge-base
-description: Add, scan for, or check entries in the knowledge-base/ folder of another Claude skill, the local layer beside its unmodified upstream SKILL.md. Use whenever someone wants to add a local rule, example or correction to an upstream skill, fix a skill without editing its SKILL.md, find what knowledge could be added to a skill, or audit knowledge-base files ("tambah aturan lokal", "koreksi skill upstream"). Not for building a general notes or docs knowledge base. Refuses entries without a real failing case.
+description: Add, scan for, or check entries in the knowledge-base/ folder of another Claude skill, the local layer beside its unmodified upstream SKILL.md. Use whenever someone wants to add a local rule, example or correction to an upstream skill, fix a skill without editing its SKILL.md, find what knowledge could be added to a skill, extract knowledge from an old skill version or notes, or audit knowledge-base files ("tambah aturan lokal", "koreksi skill upstream"). Not for building a general notes or docs knowledge base. Refuses entries without a real failing case.
 ---
 
 # Knowledge base (beta)
@@ -10,7 +10,8 @@ This skill applies the guide in the skill-knowledge-base repo README. Its one ai
 Pick the mode from the request:
 
 - **Write an entry:** the user has a specific rule, example or correction to add. Follow "Writing an entry".
-- **Scan:** the user asks what could be added to a skill, or wants its knowledge base reviewed. Follow "Scanning a skill". A scan never writes entries.
+- **Scan:** the user asks what could be added to a skill, or wants its knowledge base reviewed. Follow "Scanning a skill".
+- **Extract:** the user points to material (an old fork version of the skill, a local-rules file, their own notes or document) and asks what knowledge in it should go into the skill. Follow "Extracting knowledge".
 - **Check:** the user only wants existing files checked. Run `scripts/check_kb.py` and report each file, the rule it breaks and the fix.
 
 ## Writing an entry
@@ -89,19 +90,38 @@ Run `python3 scripts/check_kb.py <skill-folder>` from this skill's folder. The c
 4. The baseline test result, or the status "not yet tested".
 5. The registry line.
 
+## Rules for scan and extract
+
+Both modes only propose. They exist to make the knowledge visible, not to skip the steps in "Writing an entry".
+
+- **Write nothing in the skill.** Do not create, edit, move or delete any file in the skill folder or its `knowledge-base/`. Give the result in your reply. If the user asks for a file, write it outside the skill folder, where they say.
+- **Read only what you were given.** The skill folder, plus the sources the user names. Do not fetch web pages, other repos or other skills on your own; if a source would help, name it and ask.
+- **Check upstream first.** Before listing anything, search the upstream SKILL.md and companion files. Covered content is not a candidate.
+- **Never invent evidence.** A candidate is **Ready** only if the user already hit the failure and it is recorded: their notes, a failing test, a past correction, or a worked case in a local file they pointed to. A failure you reproduce yourself during the scan is listed as **Needs a case**, with your reproduction attached, so the user can confirm it happens in real use.
+- **Rank every candidate:** Ready, Needs a case, or Drop (already covered, taste only, or a copy of upstream text).
+- **Say what happens next.** Every candidate still goes through the interview, test cases and baseline test before it becomes an entry. End by naming the one candidate to take first, and why.
+
 ## Scanning a skill
 
-A scan answers "what knowledge could go into this skill?" It only proposes candidates. Do not create, edit or move any file in the scanned skill, because every entry still has to pass the steps above.
+A scan answers "what knowledge could go into this skill?"
 
 1. Read the upstream SKILL.md and its companion files. Note what the description promises.
 2. Look for candidates in three places:
    - **Upstream gaps:** promises in the description that the body does not cover, or covers only in general terms; code or advice in the body that looks wrong.
    - **Local usage:** the user's notes, failing tests, past corrections and existing local-rules files that show where the skill went wrong.
    - **Existing knowledge-base files:** run `scripts/check_kb.py` on them, and look for content that repeats upstream or copies the old fork version.
-3. For each candidate, check the upstream text before listing it. Content already covered upstream is not a candidate; mention it only as "already covered".
-4. Rank the list:
-   - **Ready:** a real failing case already exists (say where). Next step: the interview and test cases.
-   - **Needs a case:** plausible, but no failure seen yet. Say what failure would justify it.
-   - **Drop:** already covered upstream, taste only, or a copy of upstream text.
-5. For each candidate give: one line on the knowledge, the upstream section it relates to, its source, and its rank. Keep it short; the scan is a list, not a set of drafts.
-6. End by saying which candidate you would take through "Writing an entry" first, and why.
+3. For each candidate give one line: the knowledge, the upstream section it relates to, its source, and its rank. The scan is a list, not a set of drafts.
+
+## Extracting knowledge
+
+Extract answers "which parts of this material belong in the skill's knowledge base?" The source is only what the user points to.
+
+1. Read the upstream SKILL.md and companion files, then the source.
+2. Split the source into single pieces of knowledge, one rule, example or fact each.
+3. Compare each piece with upstream and sort it:
+   - **Duplicate:** upstream says the same, in any wording. Drop.
+   - **Conflict:** the source contradicts upstream. A `CORRECTION` candidate; name the upstream file and section heading.
+   - **New:** upstream lacks it. A rule or example candidate.
+   - **Out of scope:** belongs to another skill or is personal taste. Drop.
+4. For each Conflict or New piece, draft a candidate in the entry template. Write the difference in your own words, not a copy of the source. Fill **Trigger case** and **Evidence** only from the source; if it has none, write "none yet" and rank it Needs a case. Keep each draft under 300 words.
+5. Report the counts (pieces found, dropped as duplicate, dropped as out of scope, candidates), then the drafts ranked, then the one to take first.
