@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real Claude Code test of the knowledge-base rules hook. Needs a signed-in `claude`.
 # Run from anywhere: bash tests/e2e/run_e2e.sh   Results go to tests/e2e/out/.
-# Each run costs one short Claude Code session (7 runs).
+# Each run costs one short Claude Code session (6 runs).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN="$HERE/plugin"; OUT="$HERE/out"

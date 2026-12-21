@@ -211,7 +211,7 @@ Why: an entry that was once needed may stop being needed once the upstream versi
 
 ## Loading test
 
-Run `bash tests/e2e/run_e2e.sh` on a machine where Claude Code is signed in, whenever the hook changes. It installs nothing: it loads the test plugin in `tests/e2e/plugin/` with `--plugin-dir` and runs seven short sessions. It passes when:
+Run `bash tests/e2e/run_e2e.sh` on a machine where Claude Code is signed in, whenever the hook changes. It installs nothing: it loads the test plugin in `tests/e2e/plugin/` with `--plugin-dir` and runs six short sessions. It passes when:
 
 - the skill with a rule uses plotly with the hook on (three runs, one of them a typed `/kbtest:kbtest-plot`);
 - the same prompts use matplotlib, the upstream instruction, with the hook off;
