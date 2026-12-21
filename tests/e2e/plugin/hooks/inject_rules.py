@@ -1,0 +1,1 @@
+../../../../skills/knowledge-base/scripts/inject_rules.py

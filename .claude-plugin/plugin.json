@@ -1,7 +1,7 @@
 {
   "name": "skill-knowledge-base",
-  "version": "0.1.0",
-  "description": "Local knowledge layer for upstream Claude skills: write, scan for and check entries in a skill's knowledge-base/ folder without editing its SKILL.md (beta).",
+  "version": "0.2.0",
+  "description": "Local knowledge layer for upstream Claude skills: rules applied on every run (via a hook or a bot's system prompt) and reference entries read when relevant, in a skill's knowledge-base/ folder, without editing its SKILL.md (beta).",
   "author": {
     "name": "jonatansetiabayupermana01-eng"
   },

@@ -1,0 +1,29 @@
+{
+  "description": "Add each skill's knowledge-base rules and my-reference index when that skill runs (skill-knowledge-base). Replace PLUGIN_NAME with the name in this plugin's .claude-plugin/plugin.json.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/inject_rules.py\" --skills-root \"${CLAUDE_PLUGIN_ROOT}/skills\" --plugin-name PLUGIN_NAME",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/inject_rules.py\" --skills-root \"${CLAUDE_PLUGIN_ROOT}/skills\" --plugin-name PLUGIN_NAME",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

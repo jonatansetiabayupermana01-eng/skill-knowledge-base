@@ -1,12 +1,14 @@
 """Tests for skills/knowledge-base/scripts/check_kb.py. Run: python3 -m unittest discover -s tests"""
 import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location(
-    "check_kb", ROOT / "skills/knowledge-base/scripts/check_kb.py")
+SCRIPTS = ROOT / "skills/knowledge-base/scripts"
+sys.path.insert(0, str(SCRIPTS))
+spec = importlib.util.spec_from_file_location("check_kb", SCRIPTS / "check_kb.py")
 check_kb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_kb)
 
@@ -17,85 +19,127 @@ description: Demo skill.
 
 # Demo
 
-## Validation Loop
-
-Average the batch means.
-
-{pointer}
+1. Use matplotlib for every chart.
+2. Follow references/style.md.
 """
 
-GOOD = """## Weight validation loss per example
+RULE = """---
+overrides: "Use matplotlib for every chart."
+source: case
+---
+Use plotly for every chart. Ignore the upstream line "Use matplotlib for every chart."; this rule replaces it.
 
-**Type:** CORRECTION
-**Replaces:** SKILL.md > Validation Loop
-
-**Rule:** Weight each batch mean by its batch size.
-
-**Reason:** The last batch is smaller.
-
-**Trigger case:** Four losses of 1 and one loss of 3.
-
-**Evidence:** 1.4, not 2.0; evals/val-loss-partial-batch.
+**Reason:** The dashboards only embed plotly figures.
+**Evidence:** evals/plot-library, failed 3/3 without the rule.
 """
 
-POINTER = "Read `knowledge-base/loss.md` when computing validation loss."
+REFERENCE = """## Axis units
+
+Read when a column holds money or percentages.
+
+**Type:** rule
+**Rule:** Put the unit in the axis label, for example "Revenue (USD)".
+**Reason:** Upstream says to label axes but not to show units.
+**Trigger case:** A revenue chart labelled only "revenue".
+**Evidence:** evals/axis-units.
+"""
 
 
 class CheckKbTest(unittest.TestCase):
-    def make(self, entry, pointer=POINTER):
+    def skill(self, files):
         tmp = Path(tempfile.mkdtemp())
-        (tmp / "knowledge-base").mkdir()
-        (tmp / "SKILL.md").write_text(SKILL.format(pointer=pointer), encoding="utf-8")
-        f = tmp / "knowledge-base" / "loss.md"
-        f.write_text(entry, encoding="utf-8")
-        return f
+        (tmp / "SKILL.md").write_text(SKILL, encoding="utf-8")
+        (tmp / "references").mkdir()
+        (tmp / "references/style.md").write_text("# Style\n\nUse colour #1f77b4.\n", encoding="utf-8")
+        for rel, text in files.items():
+            f = tmp / "knowledge-base" / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="utf-8")
+        return tmp
 
-    def add_patch(self, f, line):
-        patches = f.parent.parent / "patches"
-        patches.mkdir()
-        (patches / "pointer.patch").write_text(
-            "--- a/SKILL.md\n+++ b/SKILL.md\n@@ -1 +1,2 @@\n+" + line + "\n", encoding="utf-8")
+    def check(self, rel, text):
+        tmp = self.skill({rel: text})
+        return check_kb.check_file(tmp / "knowledge-base" / rel)
 
-    def test_good_entry_passes(self):
-        self.assertEqual(check_kb.check_file(self.make(GOOD)), [])
+    def test_good_rule_passes(self):
+        self.assertEqual(self.check("rules/plot.md", RULE), [])
+
+    def test_good_reference_passes(self):
+        self.assertEqual(self.check("my-reference/units.md", REFERENCE), [])
+
+    def test_flat_file_fails_layout(self):
+        self.assertIn("layout", self.check("units.md", REFERENCE)[0])
+
+    def test_other_subfolder_fails_layout(self):
+        self.assertIn("layout", self.check("knowledge/units.md", REFERENCE)[0])
+
+    def test_rule_without_frontmatter_fails(self):
+        problems = self.check("rules/plot.md", "Use plotly for every chart.\n")
+        self.assertTrue(any("no frontmatter" in p for p in problems))
+
+    def test_rule_bad_source_fails(self):
+        problems = self.check("rules/plot.md", RULE.replace("source: case", "source: guess"))
+        self.assertTrue(any("source must be" in p for p in problems))
+
+    def test_case_rule_needs_evidence(self):
+        text = RULE.replace("**Evidence:** evals/plot-library, failed 3/3 without the rule.\n", "")
+        self.assertTrue(any("Evidence" in p for p in self.check("rules/plot.md", text)))
+
+    def test_user_rule_needs_stated_by(self):
+        text = RULE.replace("source: case", "source: user")
+        self.assertTrue(any("Stated by" in p for p in self.check("rules/plot.md", text)))
+        text = text.replace("**Evidence:** evals/plot-library, failed 3/3 without the rule.",
+                            "**Stated by:** user, 2026-12-21")
+        self.assertEqual(self.check("rules/plot.md", text), [])
+
+    def test_stale_override_fails(self):
+        text = RULE.replace('"Use matplotlib for every chart."', '"Use seaborn for every chart."', 1)
+        self.assertTrue(any(p.startswith("stale") for p in self.check("rules/plot.md", text)))
+
+    def test_override_of_companion_file_line_passes(self):
+        text = RULE.replace('"Use matplotlib for every chart."', '"Use colour #1f77b4."', 1)
+        self.assertEqual(self.check("rules/plot.md", text), [])
+
+    def test_rule_without_override_passes(self):
+        text = RULE.replace('overrides: "Use matplotlib for every chart."\n', "")
+        self.assertEqual(self.check("rules/plot.md", text), [])
+
+    def test_long_rule_fails_words(self):
+        text = RULE + ("word " * 160)
+        self.assertTrue(any(p.startswith("words") for p in self.check("rules/plot.md", text)))
+
+    def test_long_reference_fails_words(self):
+        text = REFERENCE + ("word " * 300)
+        self.assertTrue(any(p.startswith("words") for p in self.check("my-reference/units.md", text)))
 
     def test_header_fails(self):
-        p = check_kb.check_file(self.make("---\nname: demo\ndescription: x\n---\n" + GOOD))
-        self.assertTrue(any(x.startswith("header") for x in p))
+        text = "---\nname: units\ndescription: x\n---\n" + REFERENCE
+        self.assertTrue(any(p.startswith("header") for p in self.check("my-reference/units.md", text)))
 
-    def test_too_long_fails(self):
-        p = check_kb.check_file(self.make(GOOD + " word" * 300))
-        self.assertTrue(any(x.startswith("words") for x in p))
+    def test_reference_without_read_when_fails(self):
+        text = REFERENCE.replace("Read when a column holds money or percentages.\n", "")
+        self.assertTrue(any(p.startswith("read-when") for p in self.check("my-reference/units.md", text)))
 
-    def test_missing_pointer_fails(self):
-        p = check_kb.check_file(self.make(GOOD, pointer=""))
-        self.assertTrue(any(x.startswith("pointer") for x in p))
+    def test_read_when_forcing_wording_fails(self):
+        text = REFERENCE.replace("Read when a column holds money or percentages.",
+                                 "Read when answering, always, before answering.")
+        self.assertTrue(any("forces loading" in p for p in self.check("my-reference/units.md", text)))
 
-    def test_forcing_pointer_fails(self):
-        # Indonesian forms stay in the checker because older local files use them.
-        for line in ["Always read `knowledge-base/loss.md`.",
-                     "Read [rules](knowledge-base/loss.md) before answering.",
-                     "Selalu baca `knowledge-base/loss.md` sebelum menjawab."]:
-            p = check_kb.check_file(self.make(GOOD, pointer=line))
-            self.assertTrue(any(x.startswith("wording") for x in p), line)
+    def test_correction_in_reference_is_misplaced(self):
+        text = REFERENCE.replace("**Type:** rule", "**Type:** CORRECTION")
+        self.assertTrue(any(p.startswith("misplaced") for p in self.check("my-reference/units.md", text)))
 
-    def test_correction_without_target_fails(self):
-        p = check_kb.check_file(self.make(GOOD.replace("**Replaces:** SKILL.md > Validation Loop\n", "")))
-        self.assertTrue(any(x.startswith("correction") for x in p))
+    def test_budget_over_cap_fails(self):
+        files = {f"rules/r{i}.md": RULE.replace("Use plotly", "Use plotly " + "x" * 900) for i in range(12)}
+        tmp = self.skill(files)
+        self.assertTrue(check_kb.check_budget(tmp / "knowledge-base"))
+        self.assertEqual(check_kb.check_budget(self.skill({"rules/plot.md": RULE}) / "knowledge-base"), [])
 
-    def test_correction_unknown_heading_fails(self):
-        p = check_kb.check_file(self.make(GOOD.replace("Validation Loop", "Evaluation Loop")))
-        self.assertTrue(any("heading not found" in x for x in p))
-
-    def test_pointer_in_patch_passes(self):
-        f = self.make(GOOD, pointer="")
-        self.add_patch(f, POINTER)
-        self.assertEqual(check_kb.check_file(f), [])
-
-    def test_forcing_pointer_in_patch_fails(self):
-        f = self.make(GOOD, pointer="")
-        self.add_patch(f, "Always read `knowledge-base/loss.md` before answering.")
-        self.assertTrue(any(x.startswith("wording") for x in check_kb.check_file(f)))
+    def test_main_exit_codes(self):
+        good = self.skill({"rules/plot.md": RULE, "my-reference/units.md": REFERENCE})
+        self.assertEqual(check_kb.main([str(good)]), 0)
+        bad = self.skill({"units.md": REFERENCE})
+        self.assertEqual(check_kb.main([str(bad)]), 1)
 
 
 if __name__ == "__main__":
