@@ -99,7 +99,7 @@ Both modes only propose. They exist to make the knowledge visible, not to skip t
 - **Check upstream first.** Before listing anything, search the upstream SKILL.md and companion files. Fully covered content is not a candidate, and only full coverage counts as "covered upstream" in the labels below. Partly covered content stays a candidate, as in step 2 of "Writing an entry": keep only the part upstream lacks, name the upstream section that covers the rest, and rank it on evidence for the missing part alone.
 - **Never invent evidence.** Evidence is recorded only if the user already hit the failure and it is written down: their notes, a failing test, a past correction, or a worked case in a local file they pointed to. A failure you reproduce yourself during the scan is not recorded evidence. Attach your reproduction so the user can confirm it happens in real use.
 - **Rank every candidate with exactly one label.** Check the labels in this order and give the first that applies:
-  1. **Drop** if it is already covered upstream, taste only, or a copy of upstream text. This holds even when the candidate has recorded or reproduced evidence, because evidence does not make covered or copied content worth adding.
+  1. **Drop** if it is already covered upstream, taste only, a copy of upstream text, or belongs to another skill. This holds even when the candidate has recorded or reproduced evidence, because evidence does not make covered, copied or misplaced content worth adding to this skill.
   2. **Ready** if it is not dropped and has recorded evidence.
   3. **Needs a case** otherwise. This is the default: a candidate with only your reproduction, or with no evidence at all, gets this label.
 - **Say what happens next.** Every candidate still goes through the interview, test cases and baseline test before it becomes an entry. End by naming the one candidate to take first, and why.
@@ -126,6 +126,6 @@ Extract answers "which parts of this material belong in the skill's knowledge ba
    - **Partial:** upstream covers part of it. Keep only the missing part as a New or Conflict piece, and name the upstream section that covers the rest.
    - **Conflict:** the source contradicts upstream. A `CORRECTION` candidate; name the upstream file and section heading.
    - **New:** upstream lacks it. A rule or example candidate.
-   - **Out of scope:** belongs to another skill or is personal taste. Drop.
+   - **Out of scope:** belongs to another skill or is personal taste. Drop (see the rank rule above).
 4. For each Conflict or New piece, draft a candidate in the entry template. Write the difference in your own words, not a copy of the source. Fill **Trigger case** and **Evidence** only from the source; if it has none, write "none yet" and rank it Needs a case. Keep each draft under 300 words.
 5. Report the counts (pieces found, dropped as duplicate, dropped as out of scope, partial, candidates), then the drafts ranked, then the one to take first.
