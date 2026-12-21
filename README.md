@@ -2,7 +2,7 @@
 
 Local knowledge layer for upstream Claude skills, kept separate so the originals stay syncable.
 
-> **Status: beta.** The rules and steps here are still being tested and may change. Loading of knowledge-base files by Claude Code has not been fully tested. In the knowledge-work-plugins fork, the 35 old local-rules files were filtered against this guide on 2026-12-21 (fork PR #17): 59 of 61 knowledge-base files pass `check_kb.py`, and the carried-over entries are still ranked Needs a case.
+> **Status: beta.** The rules and steps here are still being tested and may change. Loading of knowledge-base files by Claude Code has not been fully tested. In the knowledge-work-plugins fork, the 35 old local-rules files were filtered against this guide on 2026-12-21 (fork PR #17): 58 of 60 knowledge-base files pass `check_kb.py`, and the carried-over entries are still ranked Needs a case.
 
 Draft, 20 December 2026.
 
