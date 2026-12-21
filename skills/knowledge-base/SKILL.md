@@ -97,8 +97,11 @@ Both modes only propose. They exist to make the knowledge visible, not to skip t
 - **Write nothing in the skill.** Do not create, edit, move or delete any file in the skill folder or its `knowledge-base/`. Give the result in your reply. If the user asks for a file, write it outside the skill folder, where they say.
 - **Read only what you were given.** The skill folder, plus the sources the user names. Do not fetch web pages, other repos or other skills on your own; if a source would help, name it and ask.
 - **Check upstream first.** Before listing anything, search the upstream SKILL.md and companion files. Covered content is not a candidate.
-- **Never invent evidence.** A candidate is **Ready** only if the user already hit the failure and it is recorded: their notes, a failing test, a past correction, or a worked case in a local file they pointed to. A failure you reproduce yourself during the scan is listed as **Needs a case**, with your reproduction attached, so the user can confirm it happens in real use.
-- **Rank every candidate:** Ready, Needs a case, or Drop (already covered, taste only, or a copy of upstream text).
+- **Never invent evidence.** Evidence is recorded only if the user already hit the failure and it is written down: their notes, a failing test, a past correction, or a worked case in a local file they pointed to. A failure you reproduce yourself during the scan is not recorded evidence. Attach your reproduction so the user can confirm it happens in real use.
+- **Rank every candidate with exactly one label.** Check the labels in this order and give the first that applies:
+  1. **Drop** if it is already covered upstream, taste only, or a copy of upstream text. This holds even when the candidate has recorded or reproduced evidence, because evidence does not make covered or copied content worth adding.
+  2. **Ready** if it is not dropped and has recorded evidence.
+  3. **Needs a case** otherwise. This is the default: a candidate with only your reproduction, or with no evidence at all, gets this label.
 - **Say what happens next.** Every candidate still goes through the interview, test cases and baseline test before it becomes an entry. End by naming the one candidate to take first, and why.
 
 ## Scanning a skill

@@ -118,8 +118,8 @@ Rules for both:
 1. **They write nothing in the skill.** No file in the skill folder or its `knowledge-base/` is created, changed or deleted. Results go in the reply, or in a file outside the skill if the user asks.
 2. **They read only what they were given:** the skill folder and the sources the user names. No fetching of web pages, other repos or other skills.
 3. **Upstream is checked first.** Content the upstream version already covers, in any wording, is dropped.
-4. **Evidence is never invented.** A candidate is Ready only if the failure already happened and is recorded: notes, a failing test, a past correction, or a worked case in a file the user pointed to. A failure the model reproduces by itself is listed as Needs a case, with the reproduction attached.
-5. **Every candidate is ranked:** Ready, Needs a case, or Drop.
+4. **Evidence is never invented.** Evidence is recorded only if the failure already happened and is written down: notes, a failing test, a past correction, or a worked case in a file the user pointed to. A failure the model reproduces by itself is not recorded evidence; the reproduction is attached for the user to confirm.
+5. **Every candidate gets exactly one label,** checked in this order: Drop (covered upstream, taste only, or a copy of upstream text, even with evidence), then Ready (recorded evidence), then Needs a case (the default, including reproduction only or no evidence).
 6. **Candidates are not entries.** Each one still goes through the interview, test cases and baseline test in "How to write an entry".
 
 Extract also sorts each piece of the source as Duplicate, Conflict (a CORRECTION candidate), New, or Out of scope, and reports how many pieces fell into each group.
