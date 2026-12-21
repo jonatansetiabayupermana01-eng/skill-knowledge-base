@@ -10,7 +10,9 @@ export KB_RULES_LOG="$OUT/hook.log" KB_RULES_OFF_FILE="$OUT/HOOK_OFF"
 ASK='Reply with the Python code only. Do not create files or run anything.'
 pass=0; fail=0
 run() { # name, expected library (plotly|matplotlib|none), prompt
-  ( cd "$OUT" && claude -p --plugin-dir "$PLUGIN" --allowedTools "Skill Read Glob" "$3" > "$OUT/$1.txt" 2>&1 )
+  ( cd "$OUT" && claude -p --plugin-dir "$PLUGIN" --allowedTools "Skill,Read,Glob" -- "$3" < /dev/null > "$OUT/$1.txt" 2>&1 )
+  rc=$?
+  if [ "$rc" -ne 0 ]; then fail=$((fail+1)); echo "FAIL $1: claude exited $rc, see out/$1.txt"; return; fi
   got=none
   grep -q -E '^\s*(import|from) plotly' "$OUT/$1.txt" && got=plotly
   grep -q -E '^\s*(import|from) matplotlib' "$OUT/$1.txt" && got=$([ "$got" = plotly ] && echo both || echo matplotlib)
