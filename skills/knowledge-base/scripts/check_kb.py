@@ -20,6 +20,7 @@ Checks the rules a machine can check:
   budget    the text the hook adds for one skill stays under Claude Code's 10,000-character cap
   schema    frontmatter matches entry.schema.json (files without kind: only warn until migrated)
   conflict  no two rules of one skill override the same upstream line
+  todo      no frontmatter value still starts with TODO (left by kb.py migrate)
 Registry and evals checks live in the plugin repo, not here.
 """
 import json
@@ -123,13 +124,16 @@ def check_file(path, warnings=None):
     if folder not in FOLDERS:
         return ["layout: file must sit in knowledge-base/rules/ or knowledge-base/my-reference/"]
 
-    meta, _ = parse_frontmatter(text)
+    meta, body_text = parse_frontmatter(text)
     if "kind" in meta:
         problems += [f"schema: {e}" for e in validate(meta, SCHEMA)]
         if meta["kind"] != KIND[folder]:
             problems.append(f"schema: kind is {meta['kind']}, but a file in {folder}/ is kind: {KIND[folder]}")
     elif warnings is not None:
-        warnings.append("schema: no kind: field yet; add kind, version and status (see TEMPLATE.md)")
+        warnings.append("schema: no kind: field yet; run kb.py migrate or add kind, version and status (see TEMPLATE.md)")
+    for key, value in meta.items():
+        if any(str(v).startswith("TODO") for v in (value if isinstance(value, list) else [value])):
+            problems.append(f"todo: fill in {key}: left by kb.py migrate")
 
     m = HEADER_RE.match(text)
     if m and re.search(r"^(name|description)\s*:", m.group(1), re.M):
@@ -153,7 +157,7 @@ def check_file(path, warnings=None):
             if line not in up:
                 problems.append(f'stale: upstream no longer contains the overridden line "{line[:100]}"')
     else:
-        words = len(text.split())
+        words = len(body_text.split())
         when = [read_when(path)] if read_when(path) else []
         if not when:
             problems.append('read-when: add a "Read when <situation>." line; the hook lists it')
