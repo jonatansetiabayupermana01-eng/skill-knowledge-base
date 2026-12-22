@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jonatansetiabayupermana01-eng/skill-knowledge-base/skills/knowledge-base/scripts/eval.schema.json",
+  "$id": "https://github.com/suroto-kuncoro/skill-knowledge-base/skills/knowledge-base/scripts/eval.schema.json",
   "title": "Knowledge-base eval case",
   "description": "One test case in knowledge-base/evals/<id>.json, named by an entry's evidence list. Fixed settings so a rerun uses the same prompt, model and number of runs.",
   "type": "object",
