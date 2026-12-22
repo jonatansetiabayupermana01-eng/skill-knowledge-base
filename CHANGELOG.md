@@ -15,6 +15,7 @@ Added:
 - `kb_registry.py`: a registry generated from the entries, version checks, eval cases (`eval.schema.json`) and stale detection (#14).
 - `kb_trust.py` and `docs/security.md`: manifest, allowlist, pin and signature check for entries and hooks; not yet run by the hook (#15).
 - `kb_export.py --format text|json|agents-md`, several skills per export, `--out` and `--check` (#16).
+- The hook runs the trust check whenever a trust file exists and withholds all local text when it fails (fail closed); `kb.py init` also copies `kb_trust.py` (#18).
 - `kb_lifecycle.py`: record eval results per entry and propose status moves from them; running an eval stays manual (#17).
 - `docs/entry-format.md`, `docs/migration.md`, this changelog, and `tests/test_format_v1.py`.
 

@@ -8,6 +8,7 @@ How to bring an existing knowledge base to entry format 1 (see `docs/entry-forma
 |---|---|
 | Files directly in `knowledge-base/`, several `##` entries per file, pointer lines in patches | Case A |
 | `rules/` and `my-reference/` folders, entries without `kind:` | Case B |
+| A hook copied before the trust check (no `hooks/kb_trust.py`) | Case C |
 | No knowledge base yet | `kb.py init PLUGIN_DIR --skill NAME` |
 
 ## Case A: flat knowledge base
@@ -28,6 +29,11 @@ How to bring an existing knowledge base to entry format 1 (see `docs/entry-forma
 3. `python3 kb.py validate <plugin>/skills/*`, then rebuild the registry: `python3 kb_registry.py build <plugin>/skills/* --out <plugin>/registry.json`.
 
 Case B is optional within format 1: older entries keep working with a warning.
+
+## Case C: hook from before the trust check
+
+1. Copy `inject_rules.py` and `kb_trust.py` from `skills/knowledge-base/scripts/` into the plugin's `hooks/`. `kb.py init` adds a missing `kb_trust.py` but keeps an existing `inject_rules.py`, so replace that file by hand.
+2. Without a trust file the hook works as before. To turn the check on, follow `docs/security.md`: write the manifest with `kb_trust.py manifest`, then add the source to your trust file and pin it.
 
 ## Checked on real data
 
