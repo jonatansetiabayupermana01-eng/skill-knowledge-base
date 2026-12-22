@@ -1,0 +1,19 @@
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Lint the e2e test plugin's knowledge base
+        run: python3 skills/knowledge-base/scripts/check_kb.py tests/e2e/plugin/skills/*
+      - name: Shell syntax of the e2e script
+        run: bash -n tests/e2e/run_e2e.sh

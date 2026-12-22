@@ -2,7 +2,7 @@
 
 Local knowledge layer for upstream Claude skills, kept separate so the originals stay syncable.
 
-> **Status: beta.** The rules and steps here are still being tested and may change. The rules hook passed its unit tests and a simulated model test (2026-12-21); the real Claude Code test, `tests/e2e/run_e2e.sh`, has not been run yet. In the knowledge-work-plugins fork, the 35 old local-rules files were filtered against this guide on 2026-12-21 (fork PR #17): 58 of 60 knowledge-base files passed the earlier, flat-layout `check_kb.py`, and the carried-over entries are still ranked Needs a case. Those files still use the flat layout; see "Moving an existing flat knowledge base".
+> **Status: beta.** The rules and steps here are still being tested and may change. The rules hook passed its unit tests, a simulated model test and the real Claude Code test, `tests/e2e/run_e2e.sh` (6 passed, 0 failed, 2026-12-21); see [docs/baseline.md](docs/baseline.md) for what that proves and what it does not. CI runs the unit tests and `check_kb.py` on every pull request. In the knowledge-work-plugins fork, the 35 old local-rules files were filtered against this guide on 2026-12-21 (fork PR #17): 58 of 60 knowledge-base files passed the earlier, flat-layout `check_kb.py`, and the carried-over entries are still ranked Needs a case. Those files still use the flat layout; see "Moving an existing flat knowledge base".
 
 Draft, 20 December 2026; two-folder layout and rules hook added 21 December 2026.
 
@@ -73,6 +73,8 @@ This repo holds the guide and tools, not a knowledge base itself. The `knowledge
 - `skills/knowledge-base/scripts/kb_export.py`: the system-prompt export.
 - `templates/hooks.json`: the hook configuration to copy into a plugin.
 - `tests/`: unit tests for the scripts, and `tests/e2e/`, a real Claude Code test with a small test plugin.
+- `docs/baseline.md`: the results measured so far.
+- `.github/workflows/checks.yml`: CI for the unit tests and `check_kb.py`.
 
 ## Install
 
