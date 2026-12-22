@@ -236,7 +236,9 @@ Why: rules that no machine checks get broken over time without anyone noticing.
 
 - `check_kb.py` runs on the new upstream version. A stale rule means upstream changed the line it overrides: the rule may no longer be needed, or needs a new `overrides:` line.
 - `kb_registry.py stale <skills> --upstream-commit <new upstream SHA>` lists entries to look at: `stale-line` (overridden line gone), `stale-verify` (never verified, verified over 90 days ago, or against an older upstream commit) and `obsolete` (`status: demoted`). After checking an entry, set `verified` and `upstream_commit` and rebuild the registry.
-- Each entry's test cases are run again against the new upstream version without the entry. If they now pass without it, the entry is proposed for removal.
+- Each entry's test cases are run again against the new upstream version without the entry. Record each run with `kb_lifecycle.py record <evals/id.json> --arm with|without --passed N --runs N --upstream-commit <SHA>`.
+- `kb_lifecycle.py propose <skills>` reads the newest results and lists status moves: `needs-a-case` to `ready` (every evidence id has a case file), `ready` to `active` (passes with the entry at least 80% of runs and does worse without it), `active` to `demoted` (passes without it), `demoted` back to `active` (fails again without it), and `demoted` to removal. An `active` entry that fails even with it is flagged for review.
+- `propose --write` changes only the `status:` lines, so each move is a diff to review; then rebuild the registry. It never deletes a file: removal is always the owner's step.
 - No entry is removed or changed automatically. The repo owner decides.
 
 Why: an entry that was once needed may stop being needed once the upstream version improves, and then it only uses up context.

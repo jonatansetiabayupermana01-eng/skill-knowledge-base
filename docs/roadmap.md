@@ -61,6 +61,8 @@ Done in the pull request that adds `skills/knowledge-base/scripts/kb_registry.py
 
 ## Stage 5: knowledge lifecycle
 
+Done in the pull request that adds `skills/knowledge-base/scripts/kb_lifecycle.py`: `record` appends a result to an eval case, `propose` lists moves 1 below and `--write` applies them except removal. Step 2's model call is not built: results are recorded by hand or by another tool, because a run costs quota. When the stage 2 CLI grows `kb.py lifecycle`, it can call this script.
+
 **Exists:** labels Drop / Ready / Needs a case for candidates (PRs #5 to #8). Removal is the owner's decision.
 
 **Gap:** no recorded state after an entry is written; no measurement over time.
