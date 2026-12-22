@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jonatansetiabayupermana01-eng/skill-knowledge-base/skills/knowledge-base/scripts/entry.schema.json",
+  "title": "Knowledge-base entry frontmatter",
+  "description": "Fields in the YAML frontmatter of a file in knowledge-base/rules/ or knowledge-base/my-reference/. Values are a flat YAML subset: strings, integers and lists of strings.",
+  "type": "object",
+  "required": ["kind", "version", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {"enum": ["rule", "reference"], "description": "rule = rules/, applied every run; reference = my-reference/, read when its situation applies."},
+    "version": {"type": "integer", "minimum": 1, "description": "Raised by one on every change to the entry's content."},
+    "status": {"enum": ["needs-a-case", "ready", "active", "demoted"], "description": "needs-a-case: no recorded evidence yet. ready: recorded evidence. active: passed its baseline test. demoted: its evals pass without it."},
+    "source": {"enum": ["case", "user"], "description": "case = a recorded failing case; user = the user's own stated convention."},
+    "overrides": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Exact upstream lines this rule replaces."},
+    "read_when": {"type": "string", "minLength": 1, "description": "The situation in which the model opens a reference entry, without the words 'Read when'."},
+    "evidence": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Ids of the test cases that show the entry works."},
+    "verified": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Date of the last check against upstream."},
+    "upstream_commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$", "description": "Upstream commit the last check ran against."}
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "rule"}}}, "then": {"required": ["source"]}},
+    {"if": {"properties": {"kind": {"const": "reference"}}}, "then": {"required": ["read_when"]}},
+    {"if": {"properties": {"status": {"const": "active"}}}, "then": {"required": ["evidence"], "properties": {"evidence": {"minItems": 1}}}}
+  ]
+}

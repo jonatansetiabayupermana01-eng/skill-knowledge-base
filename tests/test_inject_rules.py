@@ -53,6 +53,16 @@ class HookTest(unittest.TestCase):
         self.assertIn("knowledge-base/my-reference/units.md: Read when a column holds money.", text)
         self.assertNotIn("Put the unit in the label", text)  # reference body stays out
 
+    def test_migrated_entries_give_the_same_text(self):
+        before = inject_rules.handle(skill_event("demo:plot"), self.root, "demo")[1]
+        kb = self.root / "plot/knowledge-base"
+        (kb / "rules/plot.md").write_text(RULE.replace("source: user", "kind: rule\nversion: 1\nstatus: ready\nsource: user"),
+                                          encoding="utf-8")
+        (kb / "my-reference/units.md").write_text(
+            "---\nkind: reference\nversion: 1\nstatus: ready\nread_when: a column holds money.\n---\n"
+            + REFERENCE.replace("Read when a column holds money.\n\n", ""), encoding="utf-8")
+        self.assertEqual(inject_rules.handle(skill_event("demo:plot"), self.root, "demo")[1], before)
+
     def test_typed_slash_command(self):
         event = {"hook_event_name": "UserPromptExpansion", "command_name": "demo:plot"}
         self.assertIsNotNone(inject_rules.handle(event, self.root, "demo")[1])
