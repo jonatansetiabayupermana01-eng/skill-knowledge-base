@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jonatansetiabayupermana01-eng/skill-knowledge-base/skills/knowledge-base/scripts/entry.schema.json",
+  "$id": "https://github.com/suroto-kuncoro/skill-knowledge-base/skills/knowledge-base/scripts/entry.schema.json",
   "title": "Knowledge-base entry frontmatter",
   "$comment": "Entry format 1. Changes follow the compatibility policy in docs/entry-format.md.",
   "description": "Fields in the YAML frontmatter of a file in knowledge-base/rules/ or knowledge-base/my-reference/. Values are a flat YAML subset: strings, integers and lists of strings.",

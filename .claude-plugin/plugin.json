@@ -3,8 +3,8 @@
   "version": "0.2.0",
   "description": "Local knowledge layer for upstream Claude skills: rules applied on every run (via a hook or a bot's system prompt) and reference entries read when relevant, in a skill's knowledge-base/ folder, without editing its SKILL.md (beta).",
   "author": {
-    "name": "jonatansetiabayupermana01-eng"
+    "name": "suroto-kuncoro"
   },
-  "repository": "https://github.com/jonatansetiabayupermana01-eng/skill-knowledge-base",
+  "repository": "https://github.com/suroto-kuncoro/skill-knowledge-base",
   "license": "MIT"
 }

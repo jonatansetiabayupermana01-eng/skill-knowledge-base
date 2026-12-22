@@ -88,7 +88,7 @@ This repo holds the guide and tools, not a knowledge base itself. The `knowledge
 This repo is a Claude Code plugin with its own marketplace:
 
 ```
-/plugin install skill-knowledge-base --marketplace jonatansetiabayupermana01-eng/skill-knowledge-base
+/plugin install skill-knowledge-base --marketplace suroto-kuncoro/skill-knowledge-base
 ```
 
 The skill is then called `skill-knowledge-base:knowledge-base`. Claude Code puts the plugin name in front of every plugin skill, so it does not clash with other skills named `knowledge-base`, such as `desktop-commander:knowledge-base`. Install it as a plugin rather than copying the folder into `~/.claude/skills/`, where it would have no prefix. Its description also says it is not for building a general notes knowledge base, so Claude can tell the two apart.
@@ -98,7 +98,7 @@ This plugin does not carry the rules hook itself: the hook reads `${CLAUDE_PLUGI
 **Command line tools.** The scripts below (`kb.py`, `check_kb.py`, `kb_registry.py`, `kb_lifecycle.py`, `kb_trust.py`, `kb_export.py`) are separate from the plugin install. They need Python 3.11 or later and nothing else; there is no package to install. Clone this repo and run them from its root:
 
 ```
-git clone https://github.com/jonatansetiabayupermana01-eng/skill-knowledge-base.git
+git clone https://github.com/suroto-kuncoro/skill-knowledge-base.git
 cd skill-knowledge-base
 python3 skills/knowledge-base/scripts/kb.py --help
 ```
