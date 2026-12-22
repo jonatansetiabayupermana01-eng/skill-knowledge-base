@@ -20,6 +20,8 @@ Added:
 - `docs/entry-format.md`, `docs/migration.md`, this changelog, and `tests/test_format_v1.py`.
 
 Fixed:
+- The hook also serves a skill invoked by its short name (`kbtest-plot` instead of `kbtest:kbtest-plot`) when its own plugin has a skill of that name. The real Claude Code test on 2026-12-22 failed 1 of 6 runs because Claude used the short name.
+- `kb.py clashes` finds skills with the same short name in two plugins and suggests a rename when one of them has a knowledge base, since a short-name call reaches both hooks.
 - One test case format everywhere: `knowledge-base/evals/<id>.json` per `eval.schema.json`. The README's step 3 and the skill's step 3 named skill-creator's folder format, which `check_kb.py` fails and the registry and lifecycle tools do not read; the README's step 5 named an `evaluations/` grading folder that does not exist; the skill's step 7 named a hand-kept `MAINTENANCE.md` line in place of `kb_registry.py`.
 - `kb_lifecycle.py record` and `propose` report a missing or broken eval case file instead of stopping with a traceback; `propose` flags the entry for review.
 - `docs/security.md` gives the trust file's format and how to create it; `pin` never created it, and the format was only in `kb_trust.py`'s docstring.

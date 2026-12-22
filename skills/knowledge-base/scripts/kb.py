@@ -11,6 +11,8 @@
   kb.py sync UPSTREAM_SKILL LOCAL_SKILL [--write]
                                              copy a new upstream version over the local skill,
                                              keeping knowledge-base/, then report stale rules
+  kb.py clashes [PATH ...]                   find skills with the same short name in two plugins
+                                             (default: the installed plugins in ~/.claude/plugins)
 
 migrate and sync only print what they would do unless --write is given.
 Stdlib only. Exit code 0 on success, 1 when something needs fixing.
@@ -226,6 +228,48 @@ def cmd_sync(args):
     return check_kb.main([str(local)])
 
 
+INSTALLED = "~/.claude/plugins/cache"
+
+
+def plugins_under(paths):
+    """{plugin name: root} for every .claude-plugin/plugin.json under the paths; first one wins,
+    so an installed plugin cached in two versions counts once."""
+    found = {}
+    for path in paths:
+        for manifest in sorted(Path(path).expanduser().rglob(".claude-plugin/plugin.json")):
+            try:
+                name = json.loads(manifest.read_text(encoding="utf-8"))["name"]
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            found.setdefault(name, manifest.parent.parent)
+    return found
+
+
+def cmd_clashes(args):
+    """Skills of the same short name in two plugins. The hook serves a short-name call in every
+    plugin that has the name, so a knowledge base there can reach the wrong skill."""
+    by_skill = {}
+    for plugin, root in plugins_under(args.paths or [INSTALLED]).items():
+        for skill in sorted((root / "skills").glob("*/SKILL.md")):
+            by_skill.setdefault(skill.parent.name, []).append((plugin, skill.parent))
+    clashes = 0
+    for short, owners in sorted(by_skill.items()):
+        if len(owners) < 2:
+            continue
+        full = ", ".join(f"{plugin}:{short}" for plugin, _ in owners)
+        with_kb = [plugin for plugin, d in owners if (d / KB).is_dir()]
+        if not with_kb:
+            print(f"note  {short}: {full}; none has a knowledge base, so no rule can go astray")
+            continue
+        clashes += 1
+        print(f"FAIL  {short}: {full}. A call by the short name reaches the hook of each, so the "
+              f"rules of {', '.join(f'{p}:{short}' for p in with_kb)} can reach the wrong skill.")
+        print("      Rename one of them so the short names differ (its folder and the name: line "
+              "in its SKILL.md), for example: " + "; ".join(f"{p}:{short} -> {p}-{short}" for p, _ in owners))
+    print(f"\n{clashes} clashes" + ("" if clashes else "; every skill with a knowledge base has a unique short name"))
+    return 1 if clashes else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -243,12 +287,14 @@ def main(argv=None):
     p.add_argument("upstream_skill")
     p.add_argument("local_skill")
     p.add_argument("--write", action="store_true")
+    p = sub.add_parser("clashes")
+    p.add_argument("paths", nargs="*")
     args = ap.parse_args(argv)
     if args.cmd == "validate":
         return check_kb.main(args.paths)
     if args.cmd == "export":
         return kb_export.main(args.args)
-    return {"init": cmd_init, "migrate": cmd_migrate, "sync": cmd_sync}[args.cmd](args)
+    return {"init": cmd_init, "migrate": cmd_migrate, "sync": cmd_sync, "clashes": cmd_clashes}[args.cmd](args)
 
 
 if __name__ == "__main__":
