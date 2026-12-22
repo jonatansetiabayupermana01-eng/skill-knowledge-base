@@ -68,12 +68,15 @@ This repo holds the guide and tools, not a knowledge base itself. The `knowledge
 - `README.md`: this guide.
 - `TEMPLATE.md`: the templates for a rule and a reference entry.
 - `skills/knowledge-base/`: a skill that applies this guide. It writes one entry, scans a skill for knowledge candidates, extracts knowledge from material the user points to, checks existing files, or exports a skill's rules for a bot.
+- `skills/knowledge-base/scripts/kb.py`: one command for init, migrate, validate, export and sync (see "Command line").
 - `skills/knowledge-base/scripts/check_kb.py`: the checker for the rules a machine can check.
 - `skills/knowledge-base/scripts/inject_rules.py`: the Claude Code hook.
 - `skills/knowledge-base/scripts/kb_export.py`: the system-prompt export.
+- `skills/knowledge-base/scripts/kb_trust.py`: the trust check (manifest, allowlist, pin, signature); see `docs/security.md`.
 - `templates/hooks.json`: the hook configuration to copy into a plugin.
 - `tests/`: unit tests for the scripts, and `tests/e2e/`, a real Claude Code test with a small test plugin.
 - `docs/baseline.md`: the results measured so far.
+- `docs/security.md`: the trust boundary for entries and hooks.
 - `.github/workflows/checks.yml`: CI for the unit tests and `check_kb.py`.
 
 ## Install
@@ -87,6 +90,20 @@ This repo is a Claude Code plugin with its own marketplace:
 The skill is then called `skill-knowledge-base:knowledge-base`. Claude Code puts the plugin name in front of every plugin skill, so it does not clash with other skills named `knowledge-base`, such as `desktop-commander:knowledge-base`. Install it as a plugin rather than copying the folder into `~/.claude/skills/`, where it would have no prefix. Its description also says it is not for building a general notes knowledge base, so Claude can tell the two apart.
 
 This plugin does not carry the rules hook itself: the hook reads `${CLAUDE_PLUGIN_ROOT}/skills`, so it belongs in the plugin that owns the skills.
+
+## Command line
+
+`skills/knowledge-base/scripts/kb.py` wraps the scripts in one command. Python 3 standard library only.
+
+| Command | What it does |
+|---|---|
+| `kb.py init PLUGIN_DIR --skill NAME` | Copies the hook script and `hooks.json` (with the plugin's name) into the plugin, and makes empty `rules/` and `my-reference/` folders for each named skill. Existing files are kept. |
+| `kb.py migrate KB_DIR [--write]` | Splits flat `knowledge-base/*.md` files into one entry per `##` section, `CORRECTION` entries to `rules/`, the rest to `my-reference/`, and adds the schema fields to older two-folder entries. Values it cannot know (the exact `overrides:` line, `read_when`) are written as `TODO`, which `validate` fails until filled in. |
+| `kb.py validate PATH ...` | Runs `check_kb.py`. |
+| `kb.py export SKILL_DIR [--with-index]` | Runs `kb_export.py`. |
+| `kb.py sync UPSTREAM_SKILL LOCAL_SKILL [--write]` | Copies a new upstream version of a skill over the local one, adding, changing and removing upstream files but never touching `knowledge-base/`, then validates, so a stale rule shows at once. Getting the upstream folder (for example with `git clone`) is left to the caller. |
+
+`migrate` and `sync` only print what they would do until `--write` is given.
 
 ## Terms
 
@@ -236,7 +253,7 @@ Why: a test that hands the rule to the model directly only shows the text works,
 
 ## Moving an existing flat knowledge base
 
-A plugin repo that still has files directly in `knowledge-base/` and pointer lines in patches moves each file:
+A plugin repo that still has files directly in `knowledge-base/` and pointer lines in patches moves each file. `kb.py migrate` does the first two steps and marks what it cannot fill in as `TODO`:
 
 - an entry marked `CORRECTION`, or one that must hold on every run, goes to `rules/`, with its `Replaces:` line turned into an exact `overrides:` line and a `source`;
 - every other entry goes to `my-reference/`, with its pointer line's situation as its "Read when" line;

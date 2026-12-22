@@ -23,6 +23,8 @@ Done in the pull request that adds `skills/knowledge-base/scripts/entry.schema.j
 
 ## Stage 2: one-command CLI
 
+Done: `skills/knowledge-base/scripts/kb.py`, see the README's "Command line". `sync` copies one upstream skill folder that the caller has fetched; moving work-plugins' registry-driven `sync.py` here is left for later, because that script depends on work-plugins' own registry.
+
 **Exists:** `check_kb.py` (validate), `kb_export.py` (export). The migration steps are in the README, and the scripts used for work-plugins PR #19 were never committed. The sync script lives in work-plugins (`scripts/sync.py`), not here. No `init`.
 
 **Gap:** five separate entry points, two of them missing.
@@ -70,6 +72,8 @@ Done in the pull request that adds `skills/knowledge-base/scripts/kb_registry.py
 
 
 ## Stage 6: security
+
+Started early: `docs/security.md` (trust boundary) and `kb_trust.py` (manifest, allowlist, pin, OpenSSH signature) cover steps 1 to 3 as a manual check. Hook enforcement and the content check are still open.
 
 **Exists:** the hook header marks injected text as local; the "No surprises" content rule; hook output capped at 9,500 characters.
 
