@@ -50,7 +50,8 @@ The content lives in one place, the skill's `knowledge-base/`. Only the way it r
 | Runtime | Rules | `my-reference/` |
 |---|---|---|
 | Claude Code, or another harness with hooks | Hook adds them when the skill runs | Hook adds the list of "Read when" lines; the model opens a file when it applies |
-| Chat bot or harness without hooks | `kb_export.py` output pasted into the system prompt | Left out, or `--with-index` only if the bot can open files |
+| Chat bot or harness without hooks | `kb_export.py` output (`--format text`, or `json` for a bot that builds its own prompt) in the system prompt | Left out, or `--with-index` only if the bot can open files |
+| Coding agent that reads `AGENTS.md` | `kb_export.py --format agents-md` section in `AGENTS.md` | `--with-index`, since these agents can open repo files |
 
 **Claude Code hook.** Copy `skills/knowledge-base/scripts/inject_rules.py` to `<plugin>/hooks/inject_rules.py`, and `templates/hooks.json` to `<plugin>/hooks/hooks.json` with `PLUGIN_NAME` set to the plugin's name. The hook runs on two events, as documented in the Claude Code hooks reference (code.claude.com/docs/en/hooks):
 
@@ -59,7 +60,7 @@ The content lives in one place, the skill's `knowledge-base/`. Only the way it r
 
 It returns `hookSpecificOutput.additionalContext`, which Claude Code adds as a system reminder next to the loaded skill. The text opens with a header saying it is local and wins over the upstream lines it names; in the simulated test, a model given the rule without that header followed it but could not tell where it came from. The hook stays silent for every other skill, including a skill of the same name in another plugin. Claude Code shows only a preview of `additionalContext` above 10,000 characters, so `check_kb.py` fails a skill whose hook text passes 9,500.
 
-**System prompt export.** `python3 skills/knowledge-base/scripts/kb_export.py <skill-folder>` prints the same text for a bot. A system prompt is read on every message, so it carries rules only by default.
+**System prompt export.** `python3 skills/knowledge-base/scripts/kb_export.py <skill-folder> ...` prints the same text for a bot. A system prompt is read on every message, so it carries rules only by default. Every format comes from the same `knowledge-base/` files: `text` is exactly the hook text, `json` holds the same rules with their `overrides`, `source`, `version` and `status`, and `agents-md` is a Markdown section for an `AGENTS.md` file. Write an export with `--out FILE`; `--check FILE` fails when the file no longer matches the entries, so a CI step can catch an export that was not regenerated.
 
 ## What this repo contains
 
@@ -100,7 +101,7 @@ This plugin does not carry the rules hook itself: the hook reads `${CLAUDE_PLUGI
 | `kb.py init PLUGIN_DIR --skill NAME` | Copies the hook script and `hooks.json` (with the plugin's name) into the plugin, and makes empty `rules/` and `my-reference/` folders for each named skill. Existing files are kept. |
 | `kb.py migrate KB_DIR [--write]` | Splits flat `knowledge-base/*.md` files into one entry per `##` section, `CORRECTION` entries to `rules/`, the rest to `my-reference/`, and adds the schema fields to older two-folder entries. Values it cannot know (the exact `overrides:` line, `read_when`) are written as `TODO`, which `validate` fails until filled in. |
 | `kb.py validate PATH ...` | Runs `check_kb.py`. |
-| `kb.py export SKILL_DIR [--with-index]` | Runs `kb_export.py`. |
+| `kb.py export SKILL_DIR ... [--format text\|json\|agents-md] [--with-index] [--out F \| --check F]` | Runs `kb_export.py`. |
 | `kb.py sync UPSTREAM_SKILL LOCAL_SKILL [--write]` | Copies a new upstream version of a skill over the local one, adding, changing and removing upstream files but never touching `knowledge-base/`, then validates, so a stale rule shows at once. Getting the upstream folder (for example with `git clone`) is left to the caller. |
 
 `migrate` and `sync` only print what they would do until `--write` is given.

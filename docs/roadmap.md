@@ -51,6 +51,8 @@ Done in the pull request that adds `skills/knowledge-base/scripts/kb_registry.py
 
 ## Stage 4: runtime integration
 
+Done: `kb_export.py --format text|json|agents-md`, several skills in one export, `--out` and `--check`. A test checks that every format carries every rule; on work-plugins' 44 knowledge bases all 14 rules appear in all three formats. Exports keep the hook's choice of entries: every rule with text, whatever its `status`. Filtering by status belongs to stage 5.
+
 **Exists:** Claude Code hook (`inject_rules.py`) and plain-text export (`kb_export.py`), both built from one function, `build_context`.
 
 **Gap:** only one text format for bots; nothing checks that every runtime got every rule.

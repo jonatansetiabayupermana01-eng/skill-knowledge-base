@@ -6,7 +6,8 @@
   kb.py migrate KB_DIR [--write]             move a flat knowledge-base/ into rules/ and
                                              my-reference/, and add schema fields to old entries
   kb.py validate PATH [PATH ...]             check_kb.py
-  kb.py export SKILL_DIR [--with-index]      kb_export.py: the rules as text for a bot
+  kb.py export SKILL_DIR ... [--format text|json|agents-md] [--with-index] [--out F | --check F]
+                                             kb_export.py: the rules for a bot or another agent
   kb.py sync UPSTREAM_SKILL LOCAL_SKILL [--write]
                                              copy a new upstream version over the local skill,
                                              keeping knowledge-base/, then report stale rules
@@ -230,10 +231,8 @@ def main(argv=None):
     p.add_argument("--write", action="store_true")
     p = sub.add_parser("validate")
     p.add_argument("paths", nargs="+")
-    p = sub.add_parser("export")
-    p.add_argument("skill_dir")
-    p.add_argument("--name", default="")
-    p.add_argument("--with-index", action="store_true")
+    p = sub.add_parser("export", add_help=False)
+    p.add_argument("args", nargs=argparse.REMAINDER)  # passed on to kb_export.py unchanged
     p = sub.add_parser("sync")
     p.add_argument("upstream_skill")
     p.add_argument("local_skill")
@@ -242,7 +241,7 @@ def main(argv=None):
     if args.cmd == "validate":
         return check_kb.main(args.paths)
     if args.cmd == "export":
-        return kb_export.main([args.skill_dir, "--name", args.name] + (["--with-index"] if args.with_index else []))
+        return kb_export.main(args.args)
     return {"init": cmd_init, "migrate": cmd_migrate, "sync": cmd_sync}[args.cmd](args)
 
 
