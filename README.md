@@ -161,9 +161,15 @@ Why: without a baseline, there is no way to tell whether results improved becaus
 
 ### 6. Record it in the registry
 
-Add the entry to the list in `MAINTENANCE.md`: skill, file, folder, reason, test cases, test result and date.
+Save each test case as `knowledge-base/evals/<id>.json` (prompt, pass criteria, model, number of runs; see `skills/knowledge-base/scripts/eval.schema.json`) and list its id in the entry's `evidence:`. Then regenerate the registry and commit it with the entry:
 
-Why: during the monthly sync, this registry is used to check whether each entry is still needed.
+```
+python3 skills/knowledge-base/scripts/kb_registry.py build <plugin>/skills/* --out <plugin>/registry.json --markdown <plugin>/REGISTRY.md
+```
+
+The registry is generated from the entries' frontmatter, never edited by hand. It records each entry's version, status, last check and a hash of its content and of each eval case, so its git history is the record of every change.
+
+Why: during the monthly sync, this registry is used to check whether each entry is still needed, and a fixed test case means a rerun uses the same settings.
 
 ## Scan and extract
 
@@ -218,13 +224,18 @@ From skill-creator's "Progressive Disclosure". The model reads the skill descrip
 - An entry's frontmatter does not match `skills/knowledge-base/scripts/entry.schema.json` (wrong or unknown field, missing `source` on a rule, missing `read_when` on a reference, `status: active` without `evidence`, `kind` not matching the folder). Entries with no `kind:` field yet only get a warning.
 - Two rules of one skill override the same upstream line.
 
-The plugin repo also refuses an entry that is not recorded in the registry or has no test case in `evals/`.
+`kb_registry.py check` fails when:
+
+- An entry is missing from the registry, or the registry lists a file that is gone, or any field differs (run `build`).
+- An entry's content changed but its `version` did not go up, or it went up by more than one. Changes to `status`, `evidence`, `verified` and `upstream_commit` need no new version.
+- An eval case is not valid JSON or does not match `eval.schema.json`, or a `status: active` entry names an eval id with no case file.
 
 Why: rules that no machine checks get broken over time without anyone noticing.
 
 ## During the monthly sync
 
 - `check_kb.py` runs on the new upstream version. A stale rule means upstream changed the line it overrides: the rule may no longer be needed, or needs a new `overrides:` line.
+- `kb_registry.py stale <skills> --upstream-commit <new upstream SHA>` lists entries to look at: `stale-line` (overridden line gone), `stale-verify` (never verified, verified over 90 days ago, or against an older upstream commit) and `obsolete` (`status: demoted`). After checking an entry, set `verified` and `upstream_commit` and rebuild the registry.
 - Each entry's test cases are run again against the new upstream version without the entry. If they now pass without it, the entry is proposed for removal.
 - No entry is removed or changed automatically. The repo owner decides.
 

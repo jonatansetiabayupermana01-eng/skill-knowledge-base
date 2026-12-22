@@ -21,7 +21,7 @@ Checks the rules a machine can check:
   schema    frontmatter matches entry.schema.json (files without kind: only warn until migrated)
   conflict  no two rules of one skill override the same upstream line
   todo      no frontmatter value still starts with TODO (left by kb.py migrate)
-Registry and evals checks live in the plugin repo, not here.
+Registry, entry versions, eval cases and stale-verify checks are in kb_registry.py.
 """
 import json
 import re
