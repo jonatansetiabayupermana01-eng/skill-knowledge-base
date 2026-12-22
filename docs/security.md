@@ -46,6 +46,10 @@ Daily flow for the owner: after each plugin update, run `verify`. If it fails on
 
 This guards the text the hook injects. It cannot guard the hook itself: a changed `inject_rules.py` or `kb_trust.py` can skip the check. Run `kb_trust.py verify` yourself after each update; the pin then covers the hook files too.
 
+## In the export
+
+`kb_export.py` (and `kb.py export`) runs the same check for each skill's plugin before it writes anything, so a bot never gets text the hook would withhold. On failure it exports nothing, prints the reason to stderr and exits 1. With no trust file it exports as before.
+
 ## Options considered
 
 - **GPG** (`gpg --detach-sign`): works the same way, but needs GnuPG and a keyring. Use it only if a key is already there; the check would call `gpg --verify` in place of `ssh-keygen`.

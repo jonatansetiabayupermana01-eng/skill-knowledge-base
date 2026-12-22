@@ -18,7 +18,10 @@ Usage: kb_export.py SKILL_DIR [SKILL_DIR ...] [--format F] [--name NAME] [--with
   --out FILE    write the export to FILE instead of printing it.
   --check FILE  exit 1 if FILE differs from a fresh export, so CI can catch an export
                 that was not regenerated after an entry changed.
-Exit code 1 when there is nothing to export or a --check fails.
+Trust check: when a trust file is set up (KB_TRUST_FILE, else the default path the hook
+uses), each skill's plugin must pass kb_trust.py, as for the hook. If it fails, nothing is
+exported. With no trust file the check is off. See docs/security.md.
+Exit code 1 when there is nothing to export, the trust check fails or a --check fails.
 """
 import argparse
 import json
@@ -26,7 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from inject_rules import build_context, parse_frontmatter, read_when  # noqa: E402
+from inject_rules import build_context, parse_frontmatter, read_when, trust_failure  # noqa: E402
 
 FORMATS = ("text", "json", "agents-md")
 
@@ -65,6 +68,13 @@ def agents_md(data, with_index):
     return "\n".join(lines)
 
 
+def trust_failures(skill_dirs):
+    """Why the trust check refuses each skill's plugin (SKILL_DIR/../..); [] when all pass
+    or the check is off. Same check as the hook, so a bot never gets text the hook withholds."""
+    roots = dict.fromkeys(Path(d).resolve().parent.parent for d in skill_dirs)
+    return [f"{root}: {why}" for root in roots if (why := trust_failure(root))]
+
+
 def render(skill_dirs, fmt="text", name="", with_index=False):
     """The export for all skills, or None when none of them has anything to export."""
     parts = []
@@ -98,6 +108,11 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.name and len(args.skill_dir) > 1:
         ap.error("--name works with one SKILL_DIR only")
+    refused = trust_failures(args.skill_dir)
+    if refused:
+        print("export refused: the trust check failed, so no rules were exported.\n  " + "\n  ".join(refused)
+              + "\nReview the plugin change, then run kb_trust.py verify or pin.", file=sys.stderr)
+        return 1
     text = render(args.skill_dir, args.format, args.name, args.with_index)
     if not text:
         print(f"nothing to export: {', '.join(args.skill_dir)} has no knowledge-base rules", file=sys.stderr)
