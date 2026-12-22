@@ -114,6 +114,14 @@ class LifecycleTest(unittest.TestCase):
         self.assertTrue(self.rule.exists())
         self.assertIn("status: demoted", self.rule.read_text())
 
+    def test_missing_or_broken_case_is_a_problem_not_a_traceback(self):
+        self.assertIn("no such eval case", kb_lifecycle.record(self.case.with_name("nope.json"), "with", 1, 3)[0])
+        self.case.write_text("{broken", encoding="utf-8")
+        self.assertIn("not valid JSON", kb_lifecycle.record(self.case, "with", 1, 3)[0])
+        self.status("active")
+        (_, _, new, why), = kb_lifecycle.propose([str(self.skill)])
+        self.assertEqual((new, "not valid JSON" in why), ("review", True))
+
     def test_unmigrated_entry_is_skipped(self):
         self.rule.write_text("---\nsource: case\n---\nUse plotly.\n\n**Evidence:** x.\n", encoding="utf-8")
         self.assertEqual(self.moves(), [])

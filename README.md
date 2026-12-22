@@ -64,7 +64,7 @@ It returns `hookSpecificOutput.additionalContext`, which Claude Code adds as a s
 
 ## What this repo contains
 
-This repo holds the guide and tools, not a knowledge base itself. The `knowledge-base/`, `evals/` and `evaluations/` folders and `MAINTENANCE.md` mentioned below live in the plugin repo that uses this pattern, for example the knowledge-work-plugins fork.
+This repo holds the guide and tools, not a knowledge base itself. The `knowledge-base/` folders (with their `evals/` test cases), `registry.json` and `REGISTRY.md` mentioned below live in the plugin repo that uses this pattern, for example the knowledge-work-plugins fork.
 
 - `README.md`: this guide.
 - `TEMPLATE.md`: the templates for a rule and a reference entry.
@@ -143,7 +143,7 @@ Why: repeated content makes the model read the same thing twice, and two slightl
 
 ### 3. Write test cases first
 
-Write two to three test cases before writing the entry. Save each one in `evals/` in skill-creator's test case format, so it can be run with the same tools. Skill-creator likewise waits to write test prompts until the interview is done.
+Write two to three test cases before writing the entry. Save each one as `knowledge-base/evals/<id>.json` in the skill's knowledge base, in the format of `skills/knowledge-base/scripts/eval.schema.json` (see the eval case template in `TEMPLATE.md`): the exact prompt, the pass criteria, the model and the number of runs. This is the only test case format the tools read; `check_kb.py` fails any `.md` file inside `evals/`, so skill-creator's folder format (`prompt.md`, `case.yaml`) does not go there. Skill-creator likewise waits to write test prompts until the interview is done.
 
 Why: test cases written afterwards tend to be shaped so that the entry passes.
 
@@ -156,7 +156,8 @@ Pick the folder (see "Two folders"), use `TEMPLATE.md`, and follow the content r
 From skill-creator's with-skill and baseline runs.
 
 - Run each test case twice: once without the entry and once with it. Run them at the same time so the conditions match.
-- Grade with the grading tools in `evaluations/`. Two graders are better still.
+- Grade each run against the case's `pass_criteria`, by hand or with your own grader; nothing in this repo calls a model. Two graders are better still.
+- Record each arm's result in the case file: `python3 skills/knowledge-base/scripts/kb_lifecycle.py record <skill>/knowledge-base/evals/<id>.json --arm without|with --passed N --runs N`.
 - The entry is accepted if at least one test case fails without the entry and passes with it, and no other test case starts failing.
 - If results do not improve, fix the entry and test again. If they still do not improve, reject the entry.
 - A `source: user` rule is tested for compliance: one prompt in its scope must follow the rule with it, and one prompt outside its scope must not change.
@@ -165,7 +166,7 @@ Why: without a baseline, there is no way to tell whether results improved becaus
 
 ### 6. Record it in the registry
 
-Save each test case as `knowledge-base/evals/<id>.json` (prompt, pass criteria, model, number of runs; see `skills/knowledge-base/scripts/eval.schema.json`) and list its id in the entry's `evidence:`. Then regenerate the registry and commit it with the entry:
+List the id of each test case from step 3 in the entry's `evidence:` (the file name without `.json`). `python3 skills/knowledge-base/scripts/kb_lifecycle.py propose <plugin>/skills/*` then proposes the entry's `status` from the recorded results (see "During the monthly sync"). Then regenerate the registry and commit it with the entry:
 
 ```
 python3 skills/knowledge-base/scripts/kb_registry.py build <plugin>/skills/* --out <plugin>/registry.json --markdown <plugin>/REGISTRY.md
@@ -217,7 +218,7 @@ From skill-creator's "Progressive Disclosure". The model reads the skill descrip
 
 `check_kb.py` fails when:
 
-- A file sits directly in `knowledge-base/` or in any folder other than `rules/` and `my-reference/`.
+- A `.md` file sits directly in `knowledge-base/` or in any folder other than `rules/` and `my-reference/`. `evals/` holds only `.json` test cases, which `kb_registry.py check` validates.
 - A file has a `name` or `description` header.
 - A rule is over 150 words or a reference entry over 300.
 - A rule has no frontmatter, a `source` other than `case` or `user`, no **Evidence:** line (`case`) or no **Stated by:** line (`user`).
@@ -240,7 +241,7 @@ Why: rules that no machine checks get broken over time without anyone noticing.
 
 - `check_kb.py` runs on the new upstream version. A stale rule means upstream changed the line it overrides: the rule may no longer be needed, or needs a new `overrides:` line.
 - `kb_registry.py stale <skills> --upstream-commit <new upstream SHA>` lists entries to look at: `stale-line` (overridden line gone), `stale-verify` (never verified, verified over 90 days ago, or against an older upstream commit) and `obsolete` (`status: demoted`). After checking an entry, set `verified` and `upstream_commit` and rebuild the registry.
-- Each entry's test cases are run again against the new upstream version without the entry. Record each run with `kb_lifecycle.py record <evals/id.json> --arm with|without --passed N --runs N --upstream-commit <SHA>`.
+- Each entry's test cases are run again against the new upstream version without the entry. Record each run with `kb_lifecycle.py record <skill>/knowledge-base/evals/<id>.json --arm with|without --passed N --runs N --upstream-commit <SHA>`.
 - `kb_lifecycle.py propose <skills>` reads the newest results and lists status moves: `needs-a-case` to `ready` (every evidence id has a case file), `ready` to `active` (passes with the entry at least 80% of runs and does worse without it), `active` to `demoted` (passes without it), `demoted` back to `active` (fails again without it), and `demoted` to removal. An `active` entry that fails even with it is flagged for review.
 - `propose --write` changes only the `status:` lines, so each move is a diff to review; then rebuild the registry. It never deletes a file: removal is always the owner's step.
 - No entry is removed or changed automatically. The repo owner decides.
