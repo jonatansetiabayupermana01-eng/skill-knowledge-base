@@ -71,7 +71,13 @@ class HookTest(unittest.TestCase):
     def test_silent_for_other_skill_and_other_plugin(self):
         self.assertIsNone(inject_rules.handle(skill_event("demo:other"), self.root, "demo")[1])
         self.assertIsNone(inject_rules.handle(skill_event("data:plot"), self.root, "demo")[1])
-        self.assertIsNone(inject_rules.handle(skill_event("plot"), self.root, "demo")[1])
+
+    def test_bare_name_of_own_skill(self):
+        # Claude Code may invoke a plugin skill by its short name; the real test saw "kbtest-plot".
+        self.assertEqual(inject_rules.handle(skill_event("plot"), self.root, "demo")[1],
+                         inject_rules.handle(skill_event("demo:plot"), self.root, "demo")[1].replace("demo:plot", "plot"))
+        self.assertIsNone(inject_rules.handle(skill_event("other"), self.root, "demo")[1])
+        self.assertIsNone(inject_rules.handle(skill_event("nope"), self.root, "demo")[1])
 
     def test_silent_for_other_tools(self):
         event = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}}

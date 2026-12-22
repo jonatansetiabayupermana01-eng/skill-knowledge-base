@@ -150,8 +150,11 @@ def handle(event, skills_root, plugin_name=""):
         return None, None
     prefix, sep, short = raw.rpartition(":")
     if plugin_name:
-        # A plugin's hook serves only that plugin's own skills.
-        if not sep or prefix != plugin_name:
+        # A plugin's hook serves only that plugin's own skills. Claude sometimes invokes a
+        # plugin skill by its short name (seen in the real Claude Code test), so a bare name
+        # is served when this plugin has a skill of that name. Limit: if two installed plugins
+        # both have that skill name, a bare call reaches both hooks.
+        if sep and prefix != plugin_name:
             return raw, None
     elif sep:
         return raw, None  # without a plugin name, only bare skill names are served
