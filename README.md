@@ -72,9 +72,11 @@ This repo holds the guide and tools, not a knowledge base itself. The `knowledge
 - `skills/knowledge-base/scripts/check_kb.py`: the checker for the rules a machine can check.
 - `skills/knowledge-base/scripts/inject_rules.py`: the Claude Code hook.
 - `skills/knowledge-base/scripts/kb_export.py`: the system-prompt export.
+- `skills/knowledge-base/scripts/kb_trust.py`: the trust check (manifest, allowlist, pin, signature); see `docs/security.md`.
 - `templates/hooks.json`: the hook configuration to copy into a plugin.
 - `tests/`: unit tests for the scripts, and `tests/e2e/`, a real Claude Code test with a small test plugin.
 - `docs/baseline.md`: the results measured so far.
+- `docs/security.md`: the trust boundary for entries and hooks.
 - `.github/workflows/checks.yml`: CI for the unit tests and `check_kb.py`.
 
 ## Install

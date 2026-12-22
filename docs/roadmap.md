@@ -71,6 +71,8 @@ Done: `skills/knowledge-base/scripts/kb.py`, see the README's "Command line". `s
 
 ## Stage 6: security
 
+Started early: `docs/security.md` (trust boundary) and `kb_trust.py` (manifest, allowlist, pin, OpenSSH signature) cover steps 1 to 3 as a manual check. Hook enforcement and the content check are still open.
+
 **Exists:** the hook header marks injected text as local; the "No surprises" content rule; hook output capped at 9,500 characters.
 
 **Gap:** a plugin update can change rules or the hook script, and the change reaches the model with no check. Entries are effectively instructions to the model, so they need the same care as code.
