@@ -2,7 +2,7 @@
 
 Local knowledge layer for upstream Claude skills, kept separate so the originals stay syncable.
 
-> **Status: beta.** The rules and steps here are still being tested and may change. The rules hook passed its unit tests, a simulated model test and the real Claude Code test, `tests/e2e/run_e2e.sh` (6 passed, 0 failed, 2026-12-21); see [docs/baseline.md](docs/baseline.md) for what that proves and what it does not. CI runs the unit tests and `check_kb.py` on every pull request. In the knowledge-work-plugins fork, the 35 old local-rules files were filtered against this guide on 2026-12-21 (fork PR #17): 58 of 60 knowledge-base files passed the earlier, flat-layout `check_kb.py`, and the carried-over entries are still ranked Needs a case. Those files still use the flat layout; see "Moving an existing flat knowledge base".
+> **Status: beta.** The rules and steps here are still being tested and may change. The rules hook passed its unit tests, a simulated model test and the real Claude Code test, `tests/e2e/run_e2e.sh` (6 passed, 0 failed, 2026-12-21); see [docs/baseline.md](docs/baseline.md) for what that proves and what it does not. CI runs the unit tests and `check_kb.py` on every pull request. The entry format is fixed as format 1, with a compatibility policy, in [docs/entry-format.md](docs/entry-format.md); [docs/migration.md](docs/migration.md) moves an older knowledge base to it, and [CHANGELOG.md](CHANGELOG.md) lists what changed. The work-plugins fork uses the two-folder layout since its PR #19; its entries are still ranked Needs a case.
 
 Draft, 20 December 2026; two-folder layout and rules hook added 21 December 2026.
 
@@ -78,6 +78,9 @@ This repo holds the guide and tools, not a knowledge base itself. The `knowledge
 - `tests/`: unit tests for the scripts, and `tests/e2e/`, a real Claude Code test with a small test plugin.
 - `docs/baseline.md`: the results measured so far.
 - `docs/security.md`: the trust boundary for entries and hooks.
+- `docs/entry-format.md`: entry format 1 and the compatibility policy.
+- `docs/migration.md`: moving an older knowledge base to format 1.
+- `CHANGELOG.md`: what changed in each version.
 - `.github/workflows/checks.yml`: CI for the unit tests and `check_kb.py`.
 
 ## Install
@@ -256,7 +259,7 @@ Why: a test that hands the rule to the model directly only shows the text works,
 
 ## Moving an existing flat knowledge base
 
-A plugin repo that still has files directly in `knowledge-base/` and pointer lines in patches moves each file. `kb.py migrate` does the first two steps and marks what it cannot fill in as `TODO`:
+The step-by-step guide is [docs/migration.md](docs/migration.md). In short, a plugin repo that still has files directly in `knowledge-base/` and pointer lines in patches moves each file. `kb.py migrate` does the first two steps and marks what it cannot fill in as `TODO`:
 
 - an entry marked `CORRECTION`, or one that must hold on every run, goes to `rules/`, with its `Replaces:` line turned into an exact `overrides:` line and a `source`;
 - every other entry goes to `my-reference/`, with its pointer line's situation as its "Read when" line;

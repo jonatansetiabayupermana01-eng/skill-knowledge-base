@@ -214,7 +214,7 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(check_kb.main([str(tmp)]), 1)
 
     def test_validator_supports_every_schema_keyword(self):
-        supported = {"$schema", "$id", "title", "description", "type", "required", "additionalProperties",
+        supported = {"$schema", "$id", "$comment", "title", "description", "type", "required", "additionalProperties",
                      "properties", "enum", "const", "minimum", "minLength", "pattern", "items", "minItems",
                      "allOf", "if", "then"}
         used = set()
