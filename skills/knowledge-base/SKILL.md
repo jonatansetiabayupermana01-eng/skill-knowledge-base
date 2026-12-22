@@ -19,7 +19,7 @@ Pick the mode from the request:
 - **Write an entry:** the user has a specific rule, example or correction to add. Follow "Writing an entry".
 - **Scan:** the user asks what could be added to a skill, or wants its knowledge base reviewed. Follow "Scanning a skill".
 - **Extract:** the user points to material (an old fork version of the skill, a local-rules file, their own notes or document) and asks what knowledge in it should go into the skill. Follow "Extracting knowledge".
-- **Check:** the user only wants existing files checked. Run `scripts/check_kb.py` and report each file, the rule it breaks and the fix.
+- **Check:** the user only wants existing files checked. Run `scripts/check_kb.py` and report each file, the rule it breaks and the fix. Also run `python3 scripts/kb.py clashes` (the installed plugins) or `python3 scripts/kb.py clashes <plugin repo>`: when a skill with a knowledge base shares its short name with a skill in another plugin, Claude may call it by the short name and both hooks add their rules. Report each clash with the rename it suggests, and leave the renaming to the user.
 - **Export:** the user wants a skill's rules for a runtime without hooks, such as a chat bot. Run `python3 scripts/kb_export.py <skill-folder>` and hand over the text to paste into that runtime's system prompt. Add `--with-index` only if that runtime can open files.
 
 ## Writing an entry

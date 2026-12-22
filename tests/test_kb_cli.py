@@ -151,6 +151,39 @@ class SyncTest(unittest.TestCase):
         self.assertTrue((local / "knowledge-base/rules/plot.md").exists())
 
 
+class ClashesTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        for plugin in ("demo", "data", "other"):
+            (self.root / plugin / ".claude-plugin").mkdir(parents=True)
+            (self.root / plugin / ".claude-plugin/plugin.json").write_text(json.dumps({"name": plugin}))
+            for skill in ("plot", f"{plugin}-only"):
+                (self.root / plugin / "skills" / skill).mkdir(parents=True)
+                (self.root / plugin / "skills" / skill / "SKILL.md").write_text(SKILL, encoding="utf-8")
+
+    def test_same_name_without_knowledge_base_is_a_note(self):
+        code, out = run("clashes", str(self.root))
+        self.assertEqual(code, 0)
+        self.assertIn("note  plot: data:plot, demo:plot, other:plot", out)
+        self.assertNotIn("-only", out)
+
+    def test_same_name_with_knowledge_base_fails_and_suggests_a_rename(self):
+        (self.root / "demo/skills/plot/knowledge-base/rules").mkdir(parents=True)
+        code, out = run("clashes", str(self.root))
+        self.assertEqual(code, 1)
+        self.assertIn("rules of demo:plot can reach the wrong skill", out)
+        self.assertIn("demo:plot -> demo-plot; other:plot -> other-plot", out)
+
+    def test_two_cached_versions_of_one_plugin_count_once(self):
+        copy = self.root / "cache-copy"
+        (copy / ".claude-plugin").mkdir(parents=True)
+        (copy / ".claude-plugin/plugin.json").write_text(json.dumps({"name": "demo"}))
+        (copy / "skills/plot/knowledge-base").mkdir(parents=True)
+        (copy / "skills/plot/SKILL.md").write_text(SKILL, encoding="utf-8")
+        first_line = run("clashes", str(self.root))[1].splitlines()[0]
+        self.assertEqual(first_line.split(". ")[0].count("demo:plot"), 1)
+
+
 class PassThroughTest(unittest.TestCase):
     def test_export(self):
         d = skill_dir({"knowledge-base/rules/plot.md": OLD_RULE})
