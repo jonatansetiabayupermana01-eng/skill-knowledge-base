@@ -1,6 +1,6 @@
 # Security: trust boundary for entries and hooks
 
-Status: design plus a first check (`kb_trust.py`). Nothing runs it automatically yet; see "Not done yet".
+Status: design, the check (`kb_trust.py`), and the hook runs it before it adds any local text. See "In the hook" and "Not done yet".
 
 ## Why
 
@@ -35,6 +35,17 @@ Symlinks are refused because they can point outside the plugin. The e2e test plu
 
 Daily flow for the owner: after each plugin update, run `verify`. If it fails on the pin, read the diff of `hooks/` and `knowledge-base/` since the last pin, then run `pin`.
 
+## In the hook
+
+`inject_rules.py` runs the check every time it is about to add local text, using `kb_trust.py` from the same `hooks/` folder (`kb.py init` copies both).
+
+- **On** when a trust file exists: `KB_TRUST_FILE` if set, else `~/.config/skill-knowledge-base/trust.json`.
+- **Fail closed.** If the check fails for any reason (source not allowlisted, changed or extra file, bad or missing signature, pin mismatch, trust file unreadable, `kb_trust.py` missing), the hook adds none of the rules or reference index. It adds only a short notice that names the reason and tells the model to follow the upstream skill and tell the user. The same reason goes to stderr. The skill itself still runs.
+- **Off** when `KB_TRUST_FILE` is unset and the default trust file does not exist. The hook then works as before. This keeps existing setups and the e2e test working; turn it on by creating the trust file. Setting `KB_TRUST_FILE` to a path that does not exist does not turn it off: it fails closed.
+- A source with no signer and no pin passes on hashes alone, as with `verify`.
+
+This guards the text the hook injects. It cannot guard the hook itself: a changed `inject_rules.py` or `kb_trust.py` can skip the check. Run `kb_trust.py verify` yourself after each update; the pin then covers the hook files too.
+
 ## Options considered
 
 - **GPG** (`gpg --detach-sign`): works the same way, but needs GnuPG and a keyring. Use it only if a key is already there; the check would call `gpg --verify` in place of `ssh-keygen`.
@@ -45,7 +56,7 @@ Daily flow for the owner: after each plugin update, run `verify`. If it fails on
 
 Each is one small pull request, after the owner approves this design:
 
-1. **Hook enforcement.** `inject_rules.py` skips any entry whose hash is not in the manifest. Left out here because the hook is copied into 11 plugins in work-plugins, and because a hook cannot vouch for itself: a changed hook can skip its own check. Hook integrity can only come from `verify` run by the user before the session.
+1. **Copy to work-plugins.** Its 11 plugins hold the old hook; copy the new `inject_rules.py` and `kb_trust.py` into each (or rerun `kb.py init`), then write their manifests.
 2. **Run `verify` on update.** A `SessionStart` hook or the stage 2 CLI (`kb.py verify`) that runs it and warns. Same limit: it runs from inside the plugin, so the trust file and the pin are what make it hold.
 3. **Content lint.** `check_kb.py` warns on entries that ask the model to run commands, open links or send data.
 4. **Manifest in CI** of work-plugins, so every merged PR ships a fresh manifest.

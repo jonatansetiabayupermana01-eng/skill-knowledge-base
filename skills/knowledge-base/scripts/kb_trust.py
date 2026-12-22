@@ -106,9 +106,11 @@ def check_signature(manifest_path, signers_file, principal):
             run = subprocess.run(
                 ["ssh-keygen", "-Y", "verify", "-f", str(signers), "-I", principal,
                  "-n", NAMESPACE, "-s", str(sig)],
-                stdin=fh, capture_output=True, text=True, timeout=20)
+                stdin=fh, capture_output=True, text=True, timeout=5)  # hook timeout is 10 s
     except FileNotFoundError:
         return "ssh-keygen not found; install OpenSSH to check signatures"
+    except subprocess.TimeoutExpired:
+        return "ssh-keygen took too long; signature not checked"
     if run.returncode == 0:
         return None
     return "signature check failed: " + (run.stderr or run.stdout).strip()
@@ -150,6 +152,19 @@ def verify(plugin, trust, use_pin=True):
     errors += [f"listed but missing: {rel}" for rel in listed
                if rel not in files and not unsafe(rel)]
     return errors, warnings
+
+
+def check(plugin, trust_path):
+    """All errors for one plugin against one trust file; [] when it passes.
+    Used by the hook (inject_rules.py) and by verify."""
+    trust_path = Path(trust_path).expanduser()
+    try:
+        trust = load_trust(trust_path)
+    except (OSError, ValueError) as e:
+        return [f"trust file: {e}"]
+    if trust_path.resolve().is_relative_to(Path(plugin).resolve()):
+        return ["the trust file sits inside the plugin; keep it outside so an update cannot change it"]
+    return verify(plugin, trust)[0]
 
 
 def main(argv=None):

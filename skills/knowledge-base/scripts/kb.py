@@ -70,6 +70,12 @@ def cmd_init(args):
     else:
         shutil.copy2(HERE / "inject_rules.py", script)
         print(f"create {script}")
+    trust = hooks / "kb_trust.py"  # the hook imports it when a trust file is set up
+    if trust.exists():
+        print(f"keep   {trust}")
+    else:
+        shutil.copy2(HERE / "kb_trust.py", trust)
+        print(f"create {trust}")
     config = hooks / "hooks.json"
     if not config.exists():
         config.write_text(TEMPLATE.read_text(encoding="utf-8").replace("PLUGIN_NAME", name), encoding="utf-8")

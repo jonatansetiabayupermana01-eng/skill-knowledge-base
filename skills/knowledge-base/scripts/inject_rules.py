@@ -15,6 +15,10 @@ hookSpecificOutput.additionalContext JSON object holding:
 For any other skill or tool it prints nothing and exits 0.
 
 Usage: inject_rules.py --skills-root DIR [--plugin-name NAME]
+Trust check: when a trust file exists (KB_TRUST_FILE, else
+~/.config/skill-knowledge-base/trust.json), the plugin must pass kb_trust.py, which
+sits next to this file; on failure no local text is added, only a notice. With no trust
+file the check is off. See docs/security.md.
 Test switches: KB_RULES_LOG=<file> logs each call; KB_RULES_OFF_FILE=<file> disables
 the hook while that file exists.
 """
@@ -25,6 +29,7 @@ import sys
 from pathlib import Path
 
 CAP = 9500  # Claude Code moves additionalContext over 10,000 characters to a file.
+DEFAULT_TRUST = "~/.config/skill-knowledge-base/trust.json"
 
 
 LIST_KEYS = ("overrides", "evidence")  # always lists, even with one value
@@ -151,7 +156,37 @@ def handle(event, skills_root, plugin_name=""):
     elif sep:
         return raw, None  # without a plugin name, only bare skill names are served
     kb_dir = Path(skills_root) / short / "knowledge-base"
-    return raw, (build_context(raw, kb_dir) if kb_dir.is_dir() else None)
+    context = build_context(raw, kb_dir) if kb_dir.is_dir() else None
+    if context:
+        why = trust_failure(Path(skills_root).parent)
+        if why:
+            print(f"knowledge-base rules for {raw} withheld: {why}", file=sys.stderr)
+            return raw, (
+                f"The local knowledge-base rules for skill {raw} were NOT loaded because "
+                f"the trust check failed: {why[:1500]}\nFollow the upstream skill only, and tell "
+                "the user, so they can review the plugin change and run kb_trust.py verify or pin."
+            )
+    return raw, context
+
+
+def trust_failure(plugin_root):
+    """None when the trust check passes or is off, else why it failed (fail closed).
+    Off only when KB_TRUST_FILE is unset and the default trust file does not exist.
+    See docs/security.md."""
+    path = os.environ.get("KB_TRUST_FILE")
+    if not path:
+        path = os.path.expanduser(DEFAULT_TRUST)
+        if not os.path.exists(path):
+            return None
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    try:
+        import kb_trust
+    except ImportError:
+        return "kb_trust.py is missing next to the hook"
+    errors = kb_trust.check(plugin_root, path)
+    return "; ".join(errors) or None
 
 
 def main():
