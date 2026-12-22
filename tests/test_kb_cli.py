@@ -64,6 +64,7 @@ class InitTest(unittest.TestCase):
         hooks = json.loads((plugin / "hooks/hooks.json").read_text(encoding="utf-8"))
         self.assertIn("--plugin-name demo", hooks["hooks"]["PreToolUse"][0]["hooks"][0]["command"])
         self.assertTrue((plugin / "hooks/inject_rules.py").is_file())
+        self.assertTrue((plugin / "hooks/kb_trust.py").is_file())
         self.assertTrue((plugin / "skills/plot/knowledge-base/rules").is_dir())
         self.assertFalse((plugin / "skills/missing").exists())
         code, out = run("init", str(plugin))

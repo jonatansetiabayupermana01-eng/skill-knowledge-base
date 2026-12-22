@@ -77,7 +77,7 @@ Done in the pull request that adds `skills/knowledge-base/scripts/kb_lifecycle.p
 
 ## Stage 6: security
 
-Started early: `docs/security.md` (trust boundary) and `kb_trust.py` (manifest, allowlist, pin, OpenSSH signature) cover steps 1 to 3 as a manual check. Hook enforcement and the content check are still open.
+Started early: `docs/security.md` (trust boundary) and `kb_trust.py` (manifest, allowlist, pin, OpenSSH signature) cover steps 1 to 3; the hook runs the check and withholds local text when it fails. The content check is still open.
 
 **Exists:** the hook header marks injected text as local; the "No surprises" content rule; hook output capped at 9,500 characters.
 

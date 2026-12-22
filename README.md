@@ -53,7 +53,7 @@ The content lives in one place, the skill's `knowledge-base/`. Only the way it r
 | Chat bot or harness without hooks | `kb_export.py` output (`--format text`, or `json` for a bot that builds its own prompt) in the system prompt | Left out, or `--with-index` only if the bot can open files |
 | Coding agent that reads `AGENTS.md` | `kb_export.py --format agents-md` section in `AGENTS.md` | `--with-index`, since these agents can open repo files |
 
-**Claude Code hook.** Copy `skills/knowledge-base/scripts/inject_rules.py` to `<plugin>/hooks/inject_rules.py`, and `templates/hooks.json` to `<plugin>/hooks/hooks.json` with `PLUGIN_NAME` set to the plugin's name. The hook runs on two events, as documented in the Claude Code hooks reference (code.claude.com/docs/en/hooks):
+**Claude Code hook.** Copy `skills/knowledge-base/scripts/inject_rules.py` and `kb_trust.py` to `<plugin>/hooks/` (`kb.py init` does both), and `templates/hooks.json` to `<plugin>/hooks/hooks.json` with `PLUGIN_NAME` set to the plugin's name. The hook runs on two events, as documented in the Claude Code hooks reference (code.claude.com/docs/en/hooks):
 
 - `PreToolUse` with matcher `Skill`, when Claude invokes the skill;
 - `UserPromptExpansion`, when the user types `/plugin:skill`, which bypasses `PreToolUse`.
