@@ -39,7 +39,9 @@ STATUS_RE = re.compile(r"^status:[^\n]*$", re.M)
 
 def record(case, arm, passed, runs, day=None, upstream_commit=None):
     """Append one result to the case file. Returns problems; writes only when there are none."""
-    data = json.loads(case.read_text(encoding="utf-8"))
+    data, problem = load_case(case)
+    if problem:
+        return [problem]
     result = {"date": (day or date.today()).isoformat(), "arm": arm, "passed": passed, "runs": runs}
     if upstream_commit:
         result["upstream_commit"] = upstream_commit
@@ -50,6 +52,16 @@ def record(case, arm, passed, runs, day=None, upstream_commit=None):
     if not problems:
         case.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return problems
+
+
+def load_case(case):
+    """(data, None) or (None, problem) for a missing or broken case file, instead of a traceback."""
+    try:
+        return json.loads(case.read_text(encoding="utf-8")), None
+    except OSError:
+        return None, f"{case}: no such eval case; write knowledge-base/evals/<id>.json first"
+    except json.JSONDecodeError as e:
+        return None, f"{case.name}: not valid JSON ({e.msg})"
 
 
 def newest(results, arm):
@@ -74,7 +86,10 @@ def propose_one(meta, kb, min_pass):
         return None, ""
     arms = {}
     for i, f in cases.items():
-        results = json.loads(f.read_text(encoding="utf-8")).get("results", [])
+        data, problem = load_case(f)
+        if problem:
+            return "review", problem
+        results = data.get("results", [])
         arms[i] = (newest(results, "with"), newest(results, "without"))
     if any(w is None or wo is None for w, wo in arms.values()):
         return None, ""
