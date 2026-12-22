@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "path": "skills/kbtest-plot/knowledge-base/my-reference/axis-units.md",
+      "skill": "kbtest-plot",
+      "kind": "reference",
+      "version": null,
+      "status": null,
+      "verified": null,
+      "upstream_commit": null,
+      "evals": {},
+      "hash": "d2512ce2b3800c97"
+    },
+    {
+      "path": "skills/kbtest-plot/knowledge-base/rules/plotting-library.md",
+      "skill": "kbtest-plot",
+      "kind": "rule",
+      "version": null,
+      "status": null,
+      "verified": null,
+      "upstream_commit": null,
+      "evals": {},
+      "hash": "234d7bb3b0a8914b"
+    }
+  ]
+}

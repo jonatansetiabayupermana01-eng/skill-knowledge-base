@@ -15,5 +15,7 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Lint the e2e test plugin's knowledge base
         run: python3 skills/knowledge-base/scripts/check_kb.py tests/e2e/plugin/skills/*
+      - name: Registry of the e2e test plugin matches its entries
+        run: python3 skills/knowledge-base/scripts/kb_registry.py check tests/e2e/plugin/skills/* --registry tests/e2e/plugin/registry.json
       - name: Shell syntax of the e2e script
         run: bash -n tests/e2e/run_e2e.sh

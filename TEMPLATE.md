@@ -8,7 +8,9 @@ Shared fields:
 - `version`: starts at 1; raise it by one whenever the content changes.
 - `status`: `needs-a-case` (no recorded evidence), `ready` (recorded evidence), `active` (passed its baseline test, needs `evidence`), `demoted` (its evals pass without it).
 - `evidence`: optional list of test case ids; required when `status: active`.
-- `verified`, `upstream_commit`: optional; the date (YYYY-MM-DD) and upstream commit of the last check.
+- `verified`, `upstream_commit`: optional; the date (YYYY-MM-DD) and upstream commit of the last check. `kb_registry.py stale` lists entries where these are missing, too old or behind upstream.
+
+`kb_registry.py check` fails when the content changes but `version` does not go up by one; the other fields above can change without a new version.
 
 Lists can be written as `key: [a, b]` or as `- item` lines under `key:`.
 
@@ -62,3 +64,20 @@ read_when: <specific situation>.
 ```
 
 `read_when` is required. The hook lists it as "Read when <situation>" so the model knows when to open the file; no pointer line goes into SKILL.md. Older entries keep it as a "Read when ..." line in the body, which still works.
+
+## Eval case (`knowledge-base/evals/<id>.json`)
+
+One file per id in an entry's `evidence:` list. Fixed settings, so a rerun is the same test. Follows `skills/knowledge-base/scripts/eval.schema.json`.
+
+```json
+{
+  "prompt": "<exact prompt>",
+  "pass_criteria": ["<check a run must meet>"],
+  "model": "<model id>",
+  "runs": 3,
+  "results": [
+    {"date": "YYYY-MM-DD", "arm": "without", "passed": 0, "runs": 3, "upstream_commit": "<sha>"},
+    {"date": "YYYY-MM-DD", "arm": "with", "passed": 3, "runs": 3, "upstream_commit": "<sha>"}
+  ]
+}
+```

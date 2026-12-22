@@ -20,7 +20,7 @@ Checks the rules a machine can check:
   budget    the text the hook adds for one skill stays under Claude Code's 10,000-character cap
   schema    frontmatter matches entry.schema.json (files without kind: only warn until migrated)
   conflict  no two rules of one skill override the same upstream line
-Registry and evals checks live in the plugin repo, not here.
+Registry, entry versions, eval cases and stale-verify checks are in kb_registry.py.
 """
 import json
 import re

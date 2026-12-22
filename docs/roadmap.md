@@ -36,6 +36,8 @@ Done in the pull request that adds `skills/knowledge-base/scripts/entry.schema.j
 
 ## Stage 3b: registry, reproducible eval, stale detection
 
+Done in the pull request that adds `skills/knowledge-base/scripts/kb_registry.py` and `eval.schema.json`. Entry versions are enforced there too: content change without `version` going up by one fails `check`. The registry is generated per plugin by `kb_registry.py build`; when the stage 2 CLI lands, `kb.py registry` can call it. Not done yet: `results` in eval cases are recorded by hand until stage 5 `measure`.
+
 **Exists:** stale check on the `overrides:` line. Registry kept by hand in `MAINTENANCE.md`.
 
 **Gap:** registry and files can disagree; evals are not tied to entries in a reproducible way; an entry whose upstream line still exists but is no longer needed is not detected.
