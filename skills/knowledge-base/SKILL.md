@@ -62,8 +62,13 @@ Rule (`knowledge-base/rules/<topic>.md`, at most 150 words, because it is added 
 
 ```markdown
 ---
-overrides: "<exact upstream line this rule replaces>"   # one line each; omit if none
+kind: rule
+version: 1
+status: needs-a-case | ready | active | demoted
 source: case | user
+overrides:            # exact upstream lines; omit if none
+  - "<exact upstream line>"
+evidence: [<test case id>]   # required when status: active
 ---
 <The rule, firmly, one to three sentences. If it overrides a line:
 Ignore the upstream line "<line>"; this rule replaces it.>
@@ -76,9 +81,13 @@ Ignore the upstream line "<line>"; this rule replaces it.>
 Reference entry (`knowledge-base/my-reference/<topic>.md`, at most 300 words):
 
 ```markdown
+---
+kind: reference
+version: 1
+status: needs-a-case | ready | active | demoted
+read_when: <specific situation>.
+---
 ## <Short title>
-
-Read when <specific situation>.
 
 **Type:** rule | example
 **Rule:** <one to three sentences>
@@ -87,6 +96,7 @@ Read when <specific situation>.
 **Evidence:** <numbers, an example, or the name of a test case in evals/>
 ```
 
+- Frontmatter follows `scripts/entry.schema.json`. `status`: `needs-a-case` without recorded evidence, `ready` with it, `active` once the baseline test passed (then `evidence` is required). Raise `version` by one on every content change.
 - One entry, one thing.
 - No `name` or `description` header, and no copies of upstream text or of the old fork version.
 - Explain the why, not just the order (skill-creator's "Explain the why"), so the model can apply it to similar cases.
@@ -113,7 +123,7 @@ If the test cannot be run, say so plainly and mark the entry "not yet tested". D
 
 ### 7. Check and record
 
-Run `python3 scripts/check_kb.py <skill-folder>` from this skill's folder. It checks the folder layout, word limits, rule frontmatter, that every `overrides:` line still exists upstream, the "Read when" lines, and that the hook text for the skill stays under Claude Code's 10,000-character cap. Fix every FAIL. Then prepare one registry line for `MAINTENANCE.md`: skill, file, folder, reason, test cases, result, date.
+Run `python3 scripts/check_kb.py <skill-folder>` from this skill's folder. It checks the folder layout, word limits, the frontmatter against `scripts/entry.schema.json`, rules that override the same upstream line, that every `overrides:` line still exists upstream, the "Read when" lines, and that the hook text for the skill stays under Claude Code's 10,000-character cap. Fix every FAIL. Then prepare one registry line for `MAINTENANCE.md`: skill, file, folder, reason, test cases, result, date.
 
 ### What to hand over
 

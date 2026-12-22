@@ -198,6 +198,8 @@ From skill-creator's "Progressive Disclosure". The model reads the skill descrip
 - A reference entry has no "Read when" line, or that line forces loading.
 - A reference entry is a correction of upstream; it belongs in `rules/`.
 - The hook text for one skill passes 9,500 characters.
+- An entry's frontmatter does not match `skills/knowledge-base/scripts/entry.schema.json` (wrong or unknown field, missing `source` on a rule, missing `read_when` on a reference, `status: active` without `evidence`, `kind` not matching the folder). Entries with no `kind:` field yet only get a warning.
+- Two rules of one skill override the same upstream line.
 
 The plugin repo also refuses an entry that is not recorded in the registry or has no test case in `evals/`.
 

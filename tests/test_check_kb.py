@@ -141,6 +141,108 @@ class CheckKbTest(unittest.TestCase):
         bad = self.skill({"units.md": REFERENCE})
         self.assertEqual(check_kb.main([str(bad)]), 1)
 
+RULE_V2 = """---
+kind: rule
+version: 1
+status: active
+source: case
+overrides:
+  - "Use matplotlib for every chart."
+evidence: [evals/plot-library]
+---
+Use plotly for every chart.
+
+**Reason:** The dashboards only embed plotly figures.
+**Evidence:** evals/plot-library, failed 3/3 without the rule.
+"""
+
+REFERENCE_V2 = """---
+kind: reference
+version: 2
+status: ready
+read_when: a column holds money or percentages.
+---
+## Axis units
+
+**Rule:** Put the unit in the axis label.
+"""
+
+
+class SchemaTest(unittest.TestCase):
+    skill = CheckKbTest.skill
+    check = CheckKbTest.check
+
+    def warn(self, rel, text):
+        tmp = self.skill({rel: text})
+        warnings = []
+        return check_kb.check_file(tmp / "knowledge-base" / rel, warnings), warnings
+
+    def test_migrated_entries_pass_without_warning(self):
+        self.assertEqual(self.warn("rules/plot.md", RULE_V2), ([], []))
+        self.assertEqual(self.warn("my-reference/units.md", REFERENCE_V2), ([], []))
+
+    def test_old_format_only_warns(self):
+        problems, warnings = self.warn("rules/plot.md", RULE)
+        self.assertEqual(problems, [])
+        self.assertTrue(warnings and warnings[0].startswith("schema"))
+
+    def bad(self, rel, text, expect):
+        problems = self.check(rel, text)
+        self.assertTrue(any(expect in p for p in problems), problems)
+
+    def test_schema_failures(self):
+        self.bad("rules/plot.md", RULE_V2.replace("source: case\n", ""), "source: required")
+        self.bad("rules/plot.md", RULE_V2.replace("evidence: [evals/plot-library]\n", ""), "evidence: required")
+        self.bad("rules/plot.md", RULE_V2.replace("status: active", "status: done"), "status: must be one of")
+        self.bad("rules/plot.md", RULE_V2.replace("version: 1", "version: 0"), "version: must be at least 1")
+        self.bad("rules/plot.md", RULE_V2.replace("version: 1", "version: one"), "version: must be integer")
+        self.bad("rules/plot.md", RULE_V2.replace("kind: rule", "kind: rule\nowner: me"), "owner: unknown field")
+        self.bad("rules/plot.md", RULE_V2.replace("kind: rule", "kind: reference"), "a file in rules/ is kind: rule")
+        self.bad("my-reference/units.md", REFERENCE_V2.replace("read_when: a column holds money or percentages.\n", ""),
+                 "read_when: required")
+        self.bad("my-reference/units.md", REFERENCE_V2.replace("status: ready", "status: ready\nverified: 22-12-2026"),
+                 "verified: does not match")
+
+    def test_frontmatter_read_when_is_checked_for_forcing_words(self):
+        text = REFERENCE_V2.replace("a column holds money", "always, before answering")
+        self.bad("my-reference/units.md", text, "forces loading")
+
+    def test_two_rules_overriding_one_line_conflict(self):
+        tmp = self.skill({"rules/a.md": RULE_V2, "rules/b.md": RULE})
+        self.assertTrue(check_kb.check_conflicts(tmp / "knowledge-base")[0].startswith("conflict"))
+        self.assertEqual(check_kb.check_conflicts(self.skill({"rules/a.md": RULE_V2}) / "knowledge-base"), [])
+        self.assertEqual(check_kb.main([str(tmp)]), 1)
+
+    def test_validator_supports_every_schema_keyword(self):
+        supported = {"$schema", "$id", "title", "description", "type", "required", "additionalProperties",
+                     "properties", "enum", "const", "minimum", "minLength", "pattern", "items", "minItems",
+                     "allOf", "if", "then"}
+        used = set()
+
+        def walk(node):
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    used.add(k)
+                    walk(v.values() if k == "properties" else v)
+            elif isinstance(node, (list, type({}.values()))):
+                for v in node:
+                    walk(v)
+        walk(check_kb.SCHEMA)
+        self.assertEqual(used - supported, set())
+
+
+class FrontmatterTest(unittest.TestCase):
+    def test_list_forms_and_int(self):
+        meta, body = check_kb.parse_frontmatter(
+            '---\nversion: 3\noverrides: "a"\noverrides: "b"\nevidence: [x, "y"]\n'
+            'upstream_commit: 1234567\nread_when: z  # note\n---\nBody\n')
+        self.assertEqual(meta, {"version": 3, "overrides": ["a", "b"], "evidence": ["x", "y"],
+                                "upstream_commit": "1234567", "read_when": "z"})
+        self.assertEqual(body, "Body")
+        meta, _ = check_kb.parse_frontmatter('---\noverrides:\n  - "a: b"\n  - c\n---\n')
+        self.assertEqual(meta, {"overrides": ["a: b", "c"]})
+        self.assertEqual(check_kb.parse_frontmatter("No header\n"), ({}, "No header"))
+
 
 if __name__ == "__main__":
     unittest.main()

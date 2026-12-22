@@ -27,26 +27,64 @@ from pathlib import Path
 CAP = 9500  # Claude Code moves additionalContext over 10,000 characters to a file.
 
 
+LIST_KEYS = ("overrides", "evidence")  # always lists, even with one value
+INT_KEYS = ("version",)
+
+
+def parse_frontmatter(text):
+    """Return (fields, body). Reads a flat YAML subset: `key: value`, `key: [a, b]`,
+    `key:` followed by `  - item` lines, and a repeated key, which adds to a list.
+    Kept stdlib-only because this file is copied into plugins on its own."""
+    meta, body = {}, text
+    if not text.startswith("---\n"):
+        return meta, body.strip()
+    end = text.find("\n---", 4)
+    if end == -1:
+        return meta, body.strip()
+    key = None
+    for line in text[4:end].splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if line.lstrip().startswith("- ") and key:
+            meta.setdefault(key, [])
+            if isinstance(meta[key], list):
+                meta[key].append(line.strip()[2:].strip().strip('"'))
+            continue
+        key, _, value = line.partition(":")
+        key, value = key.strip(), value.strip()
+        if " #" in value and not value.startswith('"'):
+            value = value.split(" #", 1)[0].strip()
+        if value.startswith("[") and value.endswith("]"):
+            items = [v.strip().strip('"') for v in value[1:-1].split(",") if v.strip()]
+            if key in LIST_KEYS:
+                meta.setdefault(key, []).extend(items)
+            else:
+                meta[key] = items
+            continue
+        value = value.strip('"')
+        if not value:
+            continue  # a block list may follow
+        if key in INT_KEYS and value.isdigit():
+            value = int(value)
+        if key in LIST_KEYS:
+            meta.setdefault(key, []).append(value)
+        else:
+            meta[key] = value
+    return meta, text[end + 4:].strip()
+
+
 def parse_rule(path):
-    """Return (overrides, source, body) from a rules/ file with a frontmatter block."""
-    text = path.read_text(encoding="utf-8")
-    overrides, source, body = [], "", text
-    if text.startswith("---\n"):
-        end = text.find("\n---", 4)
-        if end != -1:
-            for line in text[4:end].splitlines():
-                key, _, value = line.partition(":")
-                value = value.strip().strip('"')
-                if key.strip() == "overrides" and value:
-                    overrides.append(value)
-                elif key.strip() == "source":
-                    source = value
-            body = text[end + 4:].lstrip("\n")
-    return overrides, source, body.strip()
+    """Return (overrides, source, body) from a rules/ file."""
+    meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+    return list(meta.get("overrides", [])), meta.get("source", ""), body
 
 
 def read_when(path):
-    for line in path.read_text(encoding="utf-8").splitlines():
+    """The entry's "Read when" line: the read_when: field, else a body line."""
+    meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+    if meta.get("read_when"):
+        return "Read when " + str(meta["read_when"])
+    for line in body.splitlines():
         if line.strip().lower().startswith("read when"):
             return line.strip()
     return ""

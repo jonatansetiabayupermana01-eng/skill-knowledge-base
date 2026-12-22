@@ -18,14 +18,20 @@ Checks the rules a machine can check:
   read-when a my-reference/ file has a "Read when ..." line that does not force loading
   misplaced a my-reference/ file that goes against upstream belongs in rules/
   budget    the text the hook adds for one skill stays under Claude Code's 10,000-character cap
+  schema    frontmatter matches entry.schema.json (files without kind: only warn until migrated)
+  conflict  no two rules of one skill override the same upstream line
 Registry and evals checks live in the plugin repo, not here.
 """
+import json
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from inject_rules import CAP, build_context, parse_rule  # noqa: E402
+from inject_rules import CAP, build_context, parse_frontmatter, parse_rule, read_when  # noqa: E402
+
+SCHEMA = json.loads((Path(__file__).resolve().parent / "entry.schema.json").read_text(encoding="utf-8"))
+KIND = {"rules": "rule", "my-reference": "reference"}
 
 FOLDERS = ("rules", "my-reference")
 MAX_WORDS = {"rules": 150, "my-reference": 300}
@@ -34,6 +40,45 @@ BANNED = [
     r"every time", r"take precedence", r"\bwins?\b",
 ]
 HEADER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
+TYPES = {"string": str, "integer": int, "array": list, "object": dict}
+
+
+def validate(value, schema, where=""):
+    """Errors of value against the JSON Schema subset entry.schema.json uses.
+    ponytail: hand-rolled to stay stdlib-only; use the jsonschema package if the schema
+    needs keywords beyond SUPPORTED (a unit test fails when it does)."""
+    t = schema.get("type")
+    if t and (not isinstance(value, TYPES[t]) or isinstance(value, bool)):
+        return [f"{where or 'frontmatter'}: must be {t}"]
+    errs = []
+    if "const" in schema and value != schema["const"]:
+        errs.append(f"{where}: must be {schema['const']}")
+    if "enum" in schema and value not in schema["enum"]:
+        errs.append(f"{where}: must be one of {', '.join(map(str, schema['enum']))}, got {value}")
+    if "minimum" in schema and isinstance(value, int) and value < schema["minimum"]:
+        errs.append(f"{where}: must be at least {schema['minimum']}")
+    if "minLength" in schema and isinstance(value, str) and len(value) < schema["minLength"]:
+        errs.append(f"{where}: must not be empty")
+    if "pattern" in schema and isinstance(value, str) and not re.search(schema["pattern"], value):
+        errs.append(f"{where}: does not match {schema['pattern']}")
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            errs.append(f"{where}: needs at least {schema['minItems']} item")
+        for i, item in enumerate(value):
+            errs += validate(item, schema.get("items", {}), f"{where}[{i}]")
+    if isinstance(value, dict):
+        errs += [f"{k}: required" for k in schema.get("required", []) if k not in value]
+        props = schema.get("properties", {})
+        for k, v in value.items():
+            if k in props:
+                errs += validate(v, props[k], k)
+            elif schema.get("additionalProperties") is False:
+                errs.append(f"{k}: unknown field")
+    for sub in schema.get("allOf", []):
+        errs += validate(value, sub, where)
+    if "if" in schema and not validate(value, schema["if"], where):
+        errs += validate(value, schema.get("then", {}), where)
+    return errs
 
 
 def kb_root(path):
@@ -69,13 +114,22 @@ def upstream_text(skill_dir):
     return "\n".join(parts)
 
 
-def check_file(path):
+def check_file(path, warnings=None):
+    """Problems that fail the file; notes that only warn go into warnings, if given."""
     problems = []
     text = path.read_text(encoding="utf-8")
     kb = kb_root(path)
     folder = path.parent.name if kb is not None and path.parent.parent == kb else None
     if folder not in FOLDERS:
         return ["layout: file must sit in knowledge-base/rules/ or knowledge-base/my-reference/"]
+
+    meta, _ = parse_frontmatter(text)
+    if "kind" in meta:
+        problems += [f"schema: {e}" for e in validate(meta, SCHEMA)]
+        if meta["kind"] != KIND[folder]:
+            problems.append(f"schema: kind is {meta['kind']}, but a file in {folder}/ is kind: {KIND[folder]}")
+    elif warnings is not None:
+        warnings.append("schema: no kind: field yet; add kind, version and status (see TEMPLATE.md)")
 
     m = HEADER_RE.match(text)
     if m and re.search(r"^(name|description)\s*:", m.group(1), re.M):
@@ -100,7 +154,7 @@ def check_file(path):
                 problems.append(f'stale: upstream no longer contains the overridden line "{line[:100]}"')
     else:
         words = len(text.split())
-        when = [l for l in text.splitlines() if l.strip().lower().startswith("read when")]
+        when = [read_when(path)] if read_when(path) else []
         if not when:
             problems.append('read-when: add a "Read when <situation>." line; the hook lists it')
         for line in when:
@@ -113,6 +167,19 @@ def check_file(path):
 
     if words > MAX_WORDS[folder]:
         problems.append(f"words: {words} words, limit {MAX_WORDS[folder]} in {folder}/; split it by topic")
+    return problems
+
+
+def check_conflicts(kb):
+    """Two rules of one skill that override the same upstream line contradict each other."""
+    seen, problems = {}, []
+    rules_dir = kb / "rules"
+    for path in sorted(rules_dir.glob("*.md")) if rules_dir.is_dir() else []:
+        for line in parse_rule(path)[0]:
+            if line in seen:
+                problems.append(f'conflict: {seen[line]} and {path.name} both override "{line[:100]}"; merge them')
+            else:
+                seen[line] = path.name
     return problems
 
 
@@ -132,21 +199,26 @@ def main(argv):
         print("no knowledge-base .md files found")
         return 1
     failed = 0
+    warned = 0
     for f in files:
-        problems = check_file(f)
+        warnings = []
+        problems = check_file(f, warnings)
         if problems:
             failed += 1
             print(f"FAIL {f}")
-            for p in problems:
-                print(f"  - {p}")
         else:
             print(f"ok   {f}")
+        for p in problems:
+            print(f"  - {p}")
+        for w in warnings:
+            warned += 1
+            print(f"  ~ warn {w}")
     budget_failed = 0
     for kb in kbs:
-        for p in check_budget(kb):
+        for p in check_budget(kb) + check_conflicts(kb):
             budget_failed += 1
             print(f"FAIL {kb}\n  - {p}")
-    print(f"\n{len(files) - failed}/{len(files)} files pass")
+    print(f"\n{len(files) - failed}/{len(files)} files pass" + (f", {warned} warnings" if warned else ""))
     return 1 if failed or budget_failed else 0
 
 

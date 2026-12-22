@@ -8,15 +8,17 @@ Rule logic, such as "a local rule wins over the upstream line it names" and "no 
 
 ## Stage 3a: entry schema (first)
 
+Done in the pull request that adds `skills/knowledge-base/scripts/entry.schema.json`. The schema sits next to the scripts because plugins copy that folder. Step 4 checks only for two rules overriding one line: the hook already prints the overridden line above each rule, and none of the 12 rules in work-plugins repeat it in their text, so requiring that would fail them all for no gain.
+
 **Exists:** rules have hand-parsed frontmatter (`overrides`, `source`); reference entries have no frontmatter, only a "Read when" line in the body. Evidence and status live in prose or in the plugin repo's `MAINTENANCE.md`.
 
 **Gap:** no machine-readable format that other tools can validate; no version or status per entry.
 
 **Steps:**
-1. Write `schema/entry.schema.json` (JSON Schema, readable by any tool) for the frontmatter of both entry types. Proposed fields: `kind` (rule | reference), `version` (integer, raised on every content change), `source` (case | user), `overrides` (list), `read_when` (reference only, moves out of the body), `status` (needs-a-case | ready | active | demoted), `evidence` (list of eval ids), `verified` (date and upstream commit of the last check).
+1. Write `skills/knowledge-base/scripts/entry.schema.json` (JSON Schema, readable by any tool) for the frontmatter of both entry types. Proposed fields: `kind` (rule | reference), `version` (integer, raised on every content change), `source` (case | user), `overrides` (list), `read_when` (reference only, moves out of the body), `status` (needs-a-case | ready | active | demoted), `evidence` (list of eval ids), `verified` and `upstream_commit` (date and upstream commit of the last check).
 2. Keep the frontmatter a flat YAML subset (strings, integers, lists of strings) so the scripts stay stdlib-only and need no PyYAML.
 3. `check_kb.py` validates against the schema; old files without the new fields give a warning, not a failure, until they are migrated.
-4. Conflict lint in `check_kb.py`: two rules in one skill that override the same upstream line fail, and so does a rule whose text does not name the line in its `overrides:`.
+4. Conflict lint in `check_kb.py`: two rules in one skill that override the same upstream line fail.
 
 
 ## Stage 2: one-command CLI
