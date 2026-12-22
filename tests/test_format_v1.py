@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "skills/knowledge-base/scripts"))
 import check_kb  # noqa: E402
+from isolate_env import setUpModule, tearDownModule  # noqa: E402,F401
 from inject_rules import build_context  # noqa: E402
 
 DEMO = ROOT / "tests/fixtures/format-v1/demo"

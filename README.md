@@ -60,7 +60,7 @@ The content lives in one place, the skill's `knowledge-base/`. Only the way it r
 
 It returns `hookSpecificOutput.additionalContext`, which Claude Code adds as a system reminder next to the loaded skill. The text opens with a header saying it is local and wins over the upstream lines it names; in the simulated test, a model given the rule without that header followed it but could not tell where it came from. The hook stays silent for every other skill, including a skill of the same name in another plugin. Claude Code shows only a preview of `additionalContext` above 10,000 characters, so `check_kb.py` fails a skill whose hook text passes 9,500.
 
-**System prompt export.** `python3 skills/knowledge-base/scripts/kb_export.py <skill-folder> ...` prints the same text for a bot. A system prompt is read on every message, so it carries rules only by default. Every format comes from the same `knowledge-base/` files: `text` is exactly the hook text, `json` holds the same rules with their `overrides`, `source`, `version` and `status`, and `agents-md` is a Markdown section for an `AGENTS.md` file. Write an export with `--out FILE`; `--check FILE` fails when the file no longer matches the entries, so a CI step can catch an export that was not regenerated. When a trust file is set up, the export runs the same trust check as the hook and refuses to export a plugin that fails it (see `docs/security.md`).
+**System prompt export.** `python3 skills/knowledge-base/scripts/kb_export.py <skill-folder> ...` prints the same text for a bot. A system prompt is read on every message, so it carries rules only by default. Every format comes from the same `knowledge-base/` files: `text` is exactly the hook text, `json` holds the same rules with their `overrides`, `source`, `version` and `status`, and `agents-md` is a Markdown section for an `AGENTS.md` file. Write an export with `--out FILE`; `--check FILE` fails when the file no longer matches the entries, so a CI step can catch an export that was not regenerated. When a trust file is set up, the export runs the same trust check as the hook and refuses to export a plugin that fails it (see [docs/security.md](docs/security.md#set-up-the-trust-file) for the file's format).
 
 ## What this repo contains
 
@@ -94,6 +94,16 @@ This repo is a Claude Code plugin with its own marketplace:
 The skill is then called `skill-knowledge-base:knowledge-base`. Claude Code puts the plugin name in front of every plugin skill, so it does not clash with other skills named `knowledge-base`, such as `desktop-commander:knowledge-base`. Install it as a plugin rather than copying the folder into `~/.claude/skills/`, where it would have no prefix. Its description also says it is not for building a general notes knowledge base, so Claude can tell the two apart.
 
 This plugin does not carry the rules hook itself: the hook reads `${CLAUDE_PLUGIN_ROOT}/skills`, so it belongs in the plugin that owns the skills.
+
+**Command line tools.** The scripts below (`kb.py`, `check_kb.py`, `kb_registry.py`, `kb_lifecycle.py`, `kb_trust.py`, `kb_export.py`) are separate from the plugin install. They need Python 3.11 or later and nothing else; there is no package to install. Clone this repo and run them from its root:
+
+```
+git clone https://github.com/jonatansetiabayupermana01-eng/skill-knowledge-base.git
+cd skill-knowledge-base
+python3 skills/knowledge-base/scripts/kb.py --help
+```
+
+Every command in this README is written for that folder. `docs/migration.md` writes them as `python3 kb.py`, run from `skills/knowledge-base/scripts/`. To use the trust check, write the trust file first; its format is in [docs/security.md](docs/security.md#set-up-the-trust-file).
 
 ## Command line
 

@@ -22,6 +22,9 @@ Added:
 Fixed:
 - One test case format everywhere: `knowledge-base/evals/<id>.json` per `eval.schema.json`. The README's step 3 and the skill's step 3 named skill-creator's folder format, which `check_kb.py` fails and the registry and lifecycle tools do not read; the README's step 5 named an `evaluations/` grading folder that does not exist; the skill's step 7 named a hand-kept `MAINTENANCE.md` line in place of `kb_registry.py`.
 - `kb_lifecycle.py record` and `propose` report a missing or broken eval case file instead of stopping with a traceback; `propose` flags the entry for review.
+- `docs/security.md` gives the trust file's format and how to create it; `pin` never created it, and the format was only in `kb_trust.py`'s docstring.
+- The README says how to get the command line tools (clone the repo, Python 3.11 or later) and that its commands run from the repo root.
+- Unit tests no longer fail for a developer who has a trust file: the tests that run the hook or the export use an empty `HOME` and no `KB_TRUST_FILE` (`tests/isolate_env.py`).
 
 Changed:
 - Word limits count the body only, not the frontmatter (#13).

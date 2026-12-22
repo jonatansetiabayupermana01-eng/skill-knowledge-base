@@ -20,6 +20,40 @@ What is executed: `hooks/hooks.json` names the commands; `hooks/inject_rules.py`
 
 Where entries and hooks may come from: only a source listed in the trust file (an allowlist of repos, for example `github.com/OWNER/work-plugins`). A plugin from any other source fails.
 
+## Set up the trust file
+
+`pin` and `verify` read the trust file but never create it, and `pin` only fills in the pin of a source that is already listed. So write the file by hand once, outside every plugin:
+
+```
+mkdir -p ~/.config/skill-knowledge-base
+cat > ~/.config/skill-knowledge-base/trust.json <<'JSON'
+{
+  "sources": {
+    "github.com/OWNER/REPO": {}
+  }
+}
+JSON
+```
+
+The format:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `sources` | object, required | One key per allowed source, written exactly as the `--source` given to `kb_trust.py manifest` (it is stored in `kb-manifest.json`). A plugin whose source is not a key here fails. |
+| `sources.<source>.pin` | string, optional | SHA-256 of the reviewed `kb-manifest.json`. Written by `kb_trust.py pin PLUGIN --trust FILE`; do not type it by hand. |
+| `sources.<source>.signer` | string, optional | Principal in `allowed_signers` whose signature (`kb-manifest.json.sig`) is required. |
+| `allowed_signers` | string, needed with `signer` | Path to an OpenSSH allowed-signers file (`ssh-keygen -Y verify` format, one line `<principal> <public key>`); `~` is expanded. |
+
+A source with `{}` passes on hashes alone, with a warning. Then, for each plugin:
+
+```
+python3 skills/knowledge-base/scripts/kb_trust.py manifest PLUGIN --source github.com/OWNER/REPO   # maintainer, before each release
+python3 skills/knowledge-base/scripts/kb_trust.py verify PLUGIN --trust ~/.config/skill-knowledge-base/trust.json
+python3 skills/knowledge-base/scripts/kb_trust.py pin PLUGIN --trust ~/.config/skill-knowledge-base/trust.json   # after you reviewed the plugin
+```
+
+Once the file exists, the hook and the export run the check on every call (see "In the hook"). An entry you edit yourself then needs a new `manifest` and `pin` before the hook adds it again.
+
 ## The check (`kb_trust.py`)
 
 1. **Manifest.** `kb_trust.py manifest PLUGIN --source github.com/OWNER/REPO` writes `kb-manifest.json`: the source name and the SHA-256 of every file under `hooks/` and every `skills/*/knowledge-base/` file. The plugin's maintainer runs it before each release.

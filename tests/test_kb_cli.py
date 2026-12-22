@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "skills/knowledge-base/scripts"))
 import kb  # noqa: E402
+from isolate_env import setUpModule, tearDownModule  # noqa: E402,F401
 from inject_rules import build_context, parse_frontmatter  # noqa: E402
 
 SKILL = "# Demo\n\n1. Use matplotlib for every chart.\n2. Search session logs on this machine.\n"
