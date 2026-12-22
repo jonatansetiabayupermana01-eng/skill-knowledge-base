@@ -19,6 +19,10 @@ Added:
 - `kb_lifecycle.py`: record eval results per entry and propose status moves from them; running an eval stays manual (#17).
 - `docs/entry-format.md`, `docs/migration.md`, this changelog, and `tests/test_format_v1.py`.
 
+Fixed:
+- One test case format everywhere: `knowledge-base/evals/<id>.json` per `eval.schema.json`. The README's step 3 and the skill's step 3 named skill-creator's folder format, which `check_kb.py` fails and the registry and lifecycle tools do not read; the README's step 5 named an `evaluations/` grading folder that does not exist; the skill's step 7 named a hand-kept `MAINTENANCE.md` line in place of `kb_registry.py`.
+- `kb_lifecycle.py record` and `propose` report a missing or broken eval case file instead of stopping with a traceback; `propose` flags the entry for review.
+
 Changed:
 - Word limits count the body only, not the frontmatter (#13).
 - `check_kb.py` fails frontmatter values that still start with `TODO` (#13).

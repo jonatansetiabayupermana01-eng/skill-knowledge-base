@@ -49,7 +49,7 @@ Read the upstream SKILL.md and its companion files (`references/`, `scripts/`, e
 
 ### 3. Write test cases first
 
-Before the entry, write 2 to 3 test cases in skill-creator's case folder format (`evals/<case-name>/prompt.md`, `case.yaml`, `graders/`). At least one must repeat the triggering case and should fail without the entry. Add one near-topic test case whose result should not change, to catch damage. Skill-creator likewise waits to write test prompts until the interview is done; test cases written afterwards tend to be shaped so the entry passes.
+Before the entry, write 2 to 3 test cases, one file each: `knowledge-base/evals/<id>.json` in the skill's knowledge base, following `scripts/eval.schema.json` (`prompt`, `pass_criteria`, `model`, `runs`). This is the only test case format the scripts read; do not use skill-creator's folder format (`prompt.md`, `case.yaml`) there, because `check_kb.py` fails `.md` files in `evals/`. At least one must repeat the triggering case and should fail without the entry. Add one near-topic test case whose result should not change, to catch damage. Skill-creator likewise waits to write test prompts until the interview is done; test cases written afterwards tend to be shaped so the entry passes.
 
 ### 4. Write the entry
 
@@ -119,19 +119,21 @@ From skill-creator's with-skill and baseline runs. Run each test case twice, wit
 
 A `source: user` rule is tested for compliance instead: one prompt in its scope, without and with the rule, where the output must follow the rule with it; and one prompt outside its scope, where nothing may change.
 
-If the test cannot be run, say so plainly and mark the entry "not yet tested". Do not claim the entry works without test results.
+Record each arm in the case file with `python3 scripts/kb_lifecycle.py record <skill>/knowledge-base/evals/<id>.json --arm without|with --passed N --runs N`, and list the case ids in the entry's `evidence:`. `python3 scripts/kb_lifecycle.py propose <skill-folder>` then proposes the `status` move (`ready`, then `active` once it passes with the entry at least 80% of runs and does worse without it); `--write` changes only the `status:` line.
+
+If the test cannot be run, say so plainly and leave the entry at `needs-a-case` or `ready`. Do not claim the entry works without test results.
 
 ### 7. Check and record
 
-Run `python3 scripts/check_kb.py <skill-folder>` from this skill's folder. It checks the folder layout, word limits, the frontmatter against `scripts/entry.schema.json`, rules that override the same upstream line, that every `overrides:` line still exists upstream, the "Read when" lines, and that the hook text for the skill stays under Claude Code's 10,000-character cap. Fix every FAIL. Then prepare one registry line for `MAINTENANCE.md`: skill, file, folder, reason, test cases, result, date.
+Run `python3 scripts/check_kb.py <skill-folder>` from this skill's folder. It checks the folder layout, word limits, the frontmatter against `scripts/entry.schema.json`, rules that override the same upstream line, that every `overrides:` line still exists upstream, the "Read when" lines, and that the hook text for the skill stays under Claude Code's 10,000-character cap. Fix every FAIL. Then rebuild the plugin's registry and check it: `python3 scripts/kb_registry.py build <plugin>/skills/* --out <plugin>/registry.json --markdown <plugin>/REGISTRY.md`, then `python3 scripts/kb_registry.py check <plugin>/skills/* --registry <plugin>/registry.json`. The check also validates every eval case. The registry is generated, never edited by hand.
 
 ### What to hand over
 
 1. The interview answers and the upstream check, briefly.
 2. The test cases.
 3. The entry and its folder (`rules/` or `my-reference/`).
-4. The baseline test result, or the status "not yet tested".
-5. The registry line.
+4. The baseline test result as recorded in the eval cases, or "not yet tested".
+5. The registry check result.
 
 ## Rules for scan and extract
 
@@ -156,7 +158,7 @@ A scan answers "what knowledge could go into this skill?"
 2. Look for candidates in three places:
    - **Upstream gaps:** promises in the description that the body does not cover, or covers only in general terms; code or advice in the body that looks wrong.
    - **Local usage:** the user's notes, failing tests, past corrections and existing local-rules files that show where the skill went wrong.
-   - **Existing knowledge-base files:** run `scripts/check_kb.py` on them, and look for content that repeats upstream or copies the old fork version. Files sitting directly in `knowledge-base/` belong in `rules/` or `my-reference/`; say which.
+   - **Existing knowledge-base files:** run `scripts/check_kb.py` on them (and `scripts/kb_registry.py check` if the plugin has a `registry.json`, which also validates the eval cases in `knowledge-base/evals/`), and look for content that repeats upstream or copies the old fork version. Files sitting directly in `knowledge-base/` belong in `rules/` or `my-reference/`; say which.
 3. For each candidate give one line: the knowledge, the upstream section it relates to, its source, its target folder and its rank. The scan is a list, not a set of drafts.
 
 ## Extracting knowledge
