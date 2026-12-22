@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "skills/knowledge-base/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import inject_rules  # noqa: E402
+from isolate_env import setUpModule, tearDownModule  # noqa: E402,F401
 import kb_export  # noqa: E402
 
 RULE = """---
